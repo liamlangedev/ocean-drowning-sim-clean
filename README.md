@@ -1,0 +1,126 @@
+# Ocean Drowning Simulation
+
+Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein darauf trainiertes, zeitliches Klassifikationsmodell. Das Dokument beschreibt eine Forschungs-/Lehrdemo, kein einsatzfaehiges Rettungs- oder Alarmsystem.
+
+## Produktpfad (ab 2026-11-30)
+
+Neues Ziel: ein **Assistenzsystem für Rettungsschwimmer an festen Strandkameras**, gebaut auf **echten Daten** (zuerst [MOBDrone](https://zenodo.org/records/5996890), CC BY 4.0). Die Kette: Detektor → Tracker → Karte → erklärbare Hinweise → Konsole → Lernschleife, später eine Drohnen-Schnittstelle (nur Simulation). Der Mensch entscheidet immer. Plan: [docs/product-plan.md](docs/product-plan.md), Aufgaben: [ROADMAP.md](ROADMAP.md) Phasen 6–14. Bis zum Feldtest (14.3) gibt es keine Aussage zur realen Leistung am Strand.
+
+### Echte Daten: MOBDrone
+
+Lizenz, Prüfsummen und Befunde stehen in [docs/data-register.md](docs/data-register.md). Die Daten liegen nur lokal unter `outputs/real/`.
+
+```bash
+M=outputs/real/mobdrone; mkdir -p $M/videos
+curl -L -C - -o $M/MOBDrone_videos.zip "https://zenodo.org/records/5996890/files/MOBDrone_videos.zip?download=1"   # 5,5 GB, MD5 250c19fd…
+curl -L -o $M/annotations_person_coco_classes.json "https://zenodo.org/records/5996890/files/annotations_person_coco_classes.json?download=1"
+unzip -j $M/MOBDrone_videos.zip -d $M/videos
+uv run --no-sync python -m ocean_sim.real ingest --annotations $M/annotations_person_coco_classes.json --videos $M/videos --output $M/index
+uv run --no-sync python -m ocean_sim.real validate $M/index --media
+uv run --no-sync python -m ocean_sim.real sheet $M/index --output $M/contact-sheet.jpg
+```
+
+Zenodo drosselt zeitweise stark. `curl -C -` setzt einen Download fort.
+
+Personendetektor auf echten Daten (ROADMAP 7.1): RT-DETRv2-r18, Apache-2.0, Revision gepinnt in `ocean_sim.detect`. Die Schwelle wird auf Val gewählt (Präzision ≥ 0,8) und auf Test berichtet:
+
+```bash
+uv run --no-sync python -m ocean_sim.detect $M/index --output $M/zeroshot-640   # --input-size 1280, --limit 8 für einen Smoke-Lauf
+```
+
+## Aktueller Stand (Simulationspfad, Phasen 0–5)
+
+- Fokus: offenes Meer mit Wellen, wechselnder Sichtbarkeit, Gischt, Glanzlichtern und Kameraperspektiven von der Kueste.
+- Training und Experimente: Google Colab; GPU-Typ und Laufzeit sind zur Laufzeit zu pruefen.
+- Daten: primaer synthetisch. Echte Videos sind optional fuer qualitative Betrachtung, nicht Voraussetzung und nicht Teil des geplanten Trainings.
+- 3D-Erstellung: Blender im headless CLI-Betrieb, Szenen und Episoden skriptgesteuert.
+- Pflicht: mindestens ein vortrainiertes Open-Source-Modell wird auf dem synthetischen Projektdatensatz weitertrainiert (Fine-Tuning). Die bevorzugte Variante ist ein Video-Klassifikator mit eingefrorenem Backbone plus LoRA oder teilweise entfrorenen letzten Bloecken und projektspezifischem Klassifikationskopf. Die finale Modell-/Checkpoint-Wahl erfolgt anhand von Lizenz, Colab-Speicher und Modellkarten.
+- Dashboard: kleines lokales Replay-/Debug-UI; nach Simulation, Dataset und Training.
+
+**Umsetzungsstatus:** Der Branch `main` (früher `implementation/roadmap`) enthält die Pipeline vom Renderer bis zur Evaluation und zum Dashboard. Der lokale Raster-Vorschaupfad ist durchgetestet; den verbindlichen Stand der Blender-/Colab- und Modellabnahmen dokumentiert die [Roadmap](ROADMAP.md). Die Rasterdaten sind ausdrücklich keine Blender-Trainingsdaten.
+
+## Schnellstart: Demo oder Pilot ohne Colab
+
+Voraussetzungen: Python 3.11–3.13, `uv`, `ffmpeg` (mit `libx264`) und `ffprobe`. Aus dem Repository-Stamm:
+
+```bash
+uv sync --locked
+uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python -m ocean_sim.pipeline demo --engine preview --output outputs/demo-preview
+uv run --no-sync python -m ocean_sim.dashboard outputs/demo-preview
+```
+
+Das Replay läuft auf <http://127.0.0.1:8080>. Es braucht weder Modelle noch Training. Konfiguration: [`configs/scene_defaults.json`](configs/scene_defaults.json). Die stilisierten Akteure und Hintergründe sind vollständig prozedural, ohne externe Assets. `preview` ist nur für den schnellen Funktionstest.
+
+## Blender-Pilot und Teachable Machine
+
+```bash
+BLENDER="$(uv run --no-sync python -m ocean_sim.install_blender)"
+uv run --no-sync python -m ocean_sim.pipeline demo --blender "$BLENDER" --output outputs/demo
+uv run --no-sync python -m ocean_sim.pipeline pilot --blender "$BLENDER" \
+  --count 8 --frames 24 --samples 8 --output outputs/pilot
+uv run --no-sync python -m ocean_sim.dashboard outputs/pilot/dataset
+```
+
+Visuelle Abnahme: `uv run --no-sync python -m ocean_sim.contact_sheet outputs/pilot/dataset --output outputs/pilot/contact-sheet.jpg` zeigt das Mittelbild jeder Episode als Original und mit GT-Overlay. Blender nutzt standardmäßig alle Kerne; `OCEAN_BLENDER_THREADS=4` begrenzt das.
+
+Der Standard rendert **1280×720**. Im Replay bleibt das ganze Bild; für Training und Teachable Machine wird zunächst auf das untere Wasserband (56 % der Bildhöhe) begrenzt und dann um die Person mit Wellenkontext zugeschnitten. `--small` ist nur der schnellere Regressionstest. In GitHub Actions erzeugt `hd_pilot=true` den vollständigen 720p-Pilot geshardet auf acht Runnern (Artefakt `hd-pilot` inklusive Kontaktbogen und Teachable-Machine-Export); `model=true` trainiert anschließend darauf.
+
+`outputs/pilot/teachable-machine/TRAIN-ONLY.zip` enthält ausschließlich Trainingsbilder. Im gleichen Exportordner liegen getrennte Val/Test-Bilder, CSV-Vorlagen und das Vorschauraster. [Anleitung für Training, Export und Auswertung](docs/teachable-machine.md). Teachable Machine ist nur die manuelle Einzelbildbaseline. [Dateien, Labels und Split-Regeln](docs/data-schema.md).
+
+`python -m ocean_sim.dataset build --help` erklärt deterministische Shards und Resume; mehr als acht Episoden erst nach visueller Pilotfreigabe und Modell-Smoke. Auf GitHub stehen die CI-Artefakte im jeweiligen [Workflow-Lauf](https://github.com/liamlangedev/ocean-drowning-sim/actions/workflows/pipeline.yml), wenn dieser erfolgreich gerendert hat; Daten und Gewichte bleiben aus der Git-Historie.
+
+## Video-Training und Ablationen
+
+Auf T4 `uv sync --locked --extra ml` verwenden. Für CPU-only unter Linux x86-64/Python 3.12 kann alternativ der Pfad aus [pipeline.yml](.github/workflows/pipeline.yml) benutzt werden.
+
+```bash
+uv run --no-sync python -m ocean_sim.model_smoke
+run() { uv run --no-sync python -m ocean_sim.train outputs/pilot/dataset --batch 2 "$@"; }
+run --mode frozen --epochs 2 --output outputs/frozen
+run --mode finetune --epochs 1 --output outputs/finetune
+run --mode finetune --epochs 3 --resume --output outputs/finetune
+run --mode fusion --epochs 3 --output outputs/fusion
+run --mode finetune --train-condition low_variation --epochs 3 --output outputs/low-variation
+uv run --no-sync python -m ocean_sim.ablate outputs/pilot/dataset \
+  outputs/{frozen,finetune,fusion,low-variation}/results.json --output outputs/ablation
+uv run --no-sync python -m ocean_sim.dashboard outputs/pilot/dataset --results outputs/finetune/results.json
+```
+
+Der ViViT-Checkpoint ist separat dokumentiert ([Lizenz und Revision](docs/decisions.md)). Val und Test werden getrennt gespeichert; die GT-Kinematik ist keine aus dem Video geschätzte 3D-Bewegung. Pilotmetriken sind technische Tests, keine belastbare Studie.
+
+## Phase 0 und Colab
+
+Lokal unter Linux x86-64 mit Python 3.11–3.13 und `uv` (Notebook: 0.13.9):
+
+```bash
+uv sync --locked
+uv run --no-sync python -m ocean_sim.preflight
+uv run --no-sync python -m unittest discover -s tests -v
+BLENDER="$(uv run --no-sync python -m ocean_sim.install_blender)"
+uv run --no-sync python -m ocean_sim.render_smoke --blender "$BLENDER"
+```
+
+Der Installer holt [Blender 4.5.3](https://download.blender.org/release/Blender4.5/) von der offiziellen Distribution und prüft SHA-256. Der Render-Smoke nutzt **Cycles/CPU** (keine CUDA-GPU erforderlich). Alternativ `--engine eevee` in einer Runtime mit funktionierendem EGL/Grafiktreiber; bei EGL-Fehlern oder GPU-Problemen wieder `--engine cycles` verwenden. Nachweise liegen unter `outputs/` und werden nicht eingecheckt.
+
+Für Colab das fertige Notebook [`notebooks/colab_pipeline.ipynb`](notebooks/colab_pipeline.ipynb) über **Upload notebook** öffnen. Solange der Branch nur lokal vorliegt, aus dem Repo-Stamm das Quellarchiv erzeugen und beim Start einmal hochladen:
+
+```bash
+mkdir -p outputs
+zip -q -r outputs/phase0-src.zip README.md pyproject.toml uv.lock notebooks configs docs scripts src tests \
+  -x '*/__pycache__/*' '*.pyc' '*/ocean_drowning_sim.egg-info/*'
+```
+
+In Colab **Runtime → Run all**. `GIT_REF` funktioniert nur, wenn die Runtime Lesezugriff aufs Repository hat. Das GitHub-Repository ist privat; der ZIP-Weg braucht keine GitHub-Zugangsdaten in Colab. Preflight und Blender auf **CPU**, den optionalen ViViT-Smoke (`RUN_MODEL_SMOKE=True`) bevorzugt auf **T4** ausführen. Der PyTorch-Smoke nutzt CUDA oder CPU, nicht TPU; eine v5e-1 wäre ein eigener XLA-Pfad. Eine A100 wird nicht vorausgesetzt. Ein erfolgreicher Modell-Smoke ist noch kein Fine-Tuning auf Projektdaten.
+
+## Dokumente
+
+- [Technischer Masterplan](PLAN.md): Ziele, Systemarchitektur, Daten, Modelltraining und Experimente.
+- [Umsetzungspfad](ROADMAP.md): sequenzielle Aufgaben, Gates, Abnahmekriterien, Status und Nachweise. Diese Checkliste wird bei jeder Implementierungssession aktualisiert.
+- [Agentenanweisungen](AGENTS.md): verpflichtende Regeln fuer Coding-Agenten, insbesondere Reihenfolge und Pflege des Umsetzungspfads.
+- [Kamera- und Triangulationssetup](docs/camera-triangulation.md): kompaktes, kalibrierbares Mehrkamera-Layout fuer die simulierte Kueste und dessen Grenzen.
+- [Entscheidungen und offene Punkte](docs/decisions.md): feststehende Annahmen und spaeter zu klaerende Parameter.
+
+## Sicherheits- und Aussagegrenzen
+
+Die Verhaltensklassen sind Labels fuer kontrollierte synthetische Szenen, keine vollstaendige oder klinisch/operativ verlaessliche Beschreibung realer Notlagen. Wellen, Pose, Sichtbarkeit und Bewegung werden variiert; es gibt keine universellen Pixel-, Frequenz- oder Zeit-Schwellen, die allein Ertrinken belegen. Ergebnisse duerfen nicht als reale Ertrinkungserkennung oder Grundlage fuer Rettungsentscheidungen dargestellt werden.

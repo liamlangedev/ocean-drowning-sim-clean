@@ -1,0 +1,180 @@
+name: Local-equivalent pipeline checks
+
+on:
+  push:
+    branches: [main, implementation/roadmap]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      hd_pilot:
+        description: Render a full 720p pilot instead of the quick low-resolution regression pilot
+        type: boolean
+        default: false
+      model:
+        description: Also run real CPU ViViT smoke, baseline/fine-tuning and ablations
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python -m pip install uv==0.13.9 && uv sync --locked
+      - run: uv run --no-sync python -m unittest discover -s tests -v
+      - run: uv run --no-sync python -m ocean_sim.pipeline pilot --engine preview --count 8 --frames 18 --small --output outputs/ci-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teachable-machine-preview
+          path: outputs/ci-preview/teachable-machine/
+          retention-days: 14
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1
+      - run: python -m pip install uv==0.13.9 && uv sync --locked
+      - name: Install official Blender and render 720p demo
+        run: |
+          BLENDER="$(uv run --no-sync python -m ocean_sim.install_blender)"
+          echo "BLENDER=$BLENDER" >> "$GITHUB_ENV"
+          uv run --no-sync python -m ocean_sim.preflight --blender "$BLENDER"
+          uv run --no-sync python -m ocean_sim.render_smoke --blender "$BLENDER"
+          uv run --no-sync python -m ocean_sim.pipeline demo --blender "$BLENDER" --frames 4 --samples 12 --output outputs/coast-720p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coast-720p-demo
+          path: |
+            outputs/coast-720p/
+            outputs/coast-720p.render.log
+          retention-days: 14
+      - name: Render and validate quick regression pilot on CPU
+        run: |
+          uv run --no-sync python -m ocean_sim.pipeline pilot --blender "$BLENDER" --count 8 --frames 18 --small --samples 2 --output outputs/ci-blender
+          uv run --no-sync python -m ocean_sim.pipeline pilot --blender "$BLENDER" --count 8 --frames 18 --small --samples 2 --output outputs/ci-blender
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-evidence
+          path: |
+            outputs/environment.json
+            outputs/blender-smoke/
+            outputs/ci-blender/dataset/manifest*.json
+            outputs/ci-blender/dataset/build*.json
+            outputs/ci-blender/dataset/episodes/*.log
+            outputs/ci-blender/baselines.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-pilot-and-teachable-machine
+          path: outputs/ci-blender/
+          retention-days: 14
+  hd-render:
+    # Full 720p pilot: one episode per runner, merged and validated afterwards.
+    if: github.event_name == 'workflow_dispatch' && inputs.hd_pilot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1
+      - run: python -m pip install uv==0.13.9 && uv sync --locked
+      - name: Render shard ${{ matrix.shard }} of the 720p pilot
+        run: |
+          BLENDER="$(uv run --no-sync python -m ocean_sim.install_blender)"
+          uv run --no-sync python -m ocean_sim.dataset build --blender "$BLENDER" --count 8 --frames 18 --samples 8 \
+            --shard ${{ matrix.shard }} --shards 8 --output outputs/hd/dataset
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hd-shard-${{ matrix.shard }}
+          path: |
+            outputs/hd/dataset/episodes/
+            outputs/hd/dataset/build.shard-*.json
+          retention-days: 14
+  hd-merge:
+    needs: hd-render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python -m pip install uv==0.13.9 && uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hd-shard-*
+          merge-multiple: true
+          path: outputs/hd/dataset
+      - name: Merge, decode-validate, baselines, contact sheet and Teachable Machine export
+        run: |
+          # Every episode already exists, so this only resumes/validates and never starts Blender.
+          uv run --no-sync python -m ocean_sim.pipeline pilot --blender /nonexistent --count 8 --frames 18 --samples 8 --output outputs/hd
+          uv run --no-sync python -m ocean_sim.dataset validate outputs/hd/dataset --decode
+          uv run --no-sync python -m ocean_sim.contact_sheet outputs/hd/dataset --output outputs/hd/contact-sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hd-pilot
+          path: outputs/hd/
+          retention-days: 30
+  model:
+    needs: [blender, hd-merge]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.model && needs.blender.result == 'success' && (needs.hd-merge.result == 'success' || !inputs.hd_pilot)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.hd_pilot && 'hd-pilot' || 'blender-pilot-and-teachable-machine' }}
+          path: outputs/ci-blender
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          python -m pip install uv==0.13.9
+          uv sync --locked
+          uv pip install 'torch @ https://download.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl' 'transformers==4.57.6'
+      - run: uv run --no-sync python -m ocean_sim.model_smoke --device cpu
+      - name: Frozen, fine-tuned, fusion and low-variation baselines
+        run: |
+          run() { uv run --no-sync python -m ocean_sim.train outputs/ci-blender/dataset --device cpu --batch 2 "$@"; }
+          run --mode frozen --output outputs/frozen --epochs 2
+          run --mode finetune --output outputs/finetune --epochs 1
+          run --mode finetune --output outputs/finetune --epochs 2 --resume
+          run --mode fusion --output outputs/fusion --epochs 2
+          run --mode finetune --train-condition low_variation --output outputs/low-variation --epochs 2
+          uv run --no-sync python -m ocean_sim.ablate outputs/ci-blender/dataset outputs/{frozen,finetune,fusion,low-variation}/results.json --output outputs/ablation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model-metrics
+          path: |
+            outputs/model-smoke.json
+            outputs/*/curves.json
+            outputs/*/settings.json
+            outputs/*/results.json
+            outputs/ablation/
+          retention-days: 14

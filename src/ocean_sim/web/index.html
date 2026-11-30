@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ocean Simulation · Replay</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><p>LABORWERKZEUG / SYNTHETISCHE DATEN</p><h1>Ocean Simulation Replay</h1><div>Dieses Replay ist keine Notfalldiagnose und kein Alarmsystem.</div></header>
+<main>
+<p id="error" role="alert" hidden></p>
+<section id="filters" aria-label="Auswahl"><label>Episode <select id="episode"></select></label><label>Kamera <select id="camera"></select></label><label>Video <select id="variant"><option value="clean">Original</option><option value="degraded">Degradiert</option><option value="overlay">Overlay-Datei</option></select></label><label>Akteur <select id="actor"></select></label></section>
+<div class="columns"><section><div id="stage"><video id="video" controls preload="metadata" playsinline></video><canvas id="overlay" aria-hidden="true"></canvas></div><p id="meta"></p></section>
+<section id="inspector"><h2>Simulator-Wahrheit</h2><output id="truth">—</output><h2>Gespeicherter Modellscore</h2><output id="score">—</output><h2>Sichtbarkeit &amp; Bewegung</h2><p>Grün: sichtbar. Blau: Kopfhöhe relativ zum Wasser (m). Linie: aktuelle Zeit.</p><canvas id="series" width="420" height="150" role="img" aria-label="Zeitverlauf der Sichtbarkeit und relativen Kopfhöhe"></canvas></section></div>
+</main><script type="module" src="/app.js"></script></body></html>

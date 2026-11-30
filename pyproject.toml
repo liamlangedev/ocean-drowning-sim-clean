@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocean-drowning-sim"
+version = "0.1.0"
+description = "Reproducible synthetic ocean scene experiments"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = ["pillow==12.2.0"]
+
+[project.optional-dependencies]
+ml = [
+    "scipy==1.17.1",
+    "torch==2.9.1",
+    "transformers==4.57.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ocean_sim = ["web/*.html", "web/*.css", "web/*.js"]

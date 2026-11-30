@@ -1,0 +1,27 @@
+# Environments and Python/Notebook caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Generated artifacts and external downloads
+/outputs/
+/datasets/
+/checkpoints/
+/weights/
+/runtime/
+/.tools/
+*.blend[0-9]*
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.tar.xz

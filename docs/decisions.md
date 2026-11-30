@@ -1,0 +1,79 @@
+# Entscheidungen und offene Punkte
+
+## Festgelegt
+
+| Thema | Entscheidung |
+|---|---|
+| Anwendungsdomäne | Synthetische Meeresszenen, Kueste als Kamerastandort |
+| Rechenumgebung | Colab: CPU, T4-GPU oder v5e-1-TPU verfügbar; keine A100. CPU für Blender, T4 als CUDA-Ziel für den optionalen PyTorch-Smoke. TPU wird im aktuellen Code nicht verwendet. |
+| Engine | Blender headless, skript- und seedgesteuert |
+| Trainingsdaten | Phasen 0–5: vollsynthetisch. **Ab Produktpfad (Phase 6+, 2026-11-30): echte Daten zuerst**, Simulation als Ergänzung für seltene Notlagen |
+| Fine-Tuning | Mindestens ein vortrainiertes Open-Source-Modell wird auf Projektdaten finetuned und dokumentiert |
+| Kameras | Simuliertes kompaktes Dreikamera-Cluster; 2.4 m als Startbasis, zwei Kameras fuer Stereo, dritte Ansicht fuer Redundanz |
+| Dashboard | Sekundaer; lokales Replay-/Debug-UI nach dem ML-Kernpfad |
+
+## Zwischenstand 2026-11-30
+
+- Das Colab-Notebook wird als `.ipynb` versioniert und direkt hochgeladen bzw. vom veröffentlichten Branch geöffnet. Keine manuelle Zellmontage im Browser.
+- Betreiberpriorität: Pipeline zuerst lokal bauen, Colab-Abnahme nachziehen. Deshalb werden nachgelagerte Werkzeuge entwickelt, bevor Gate 0 vollständig abgenommen ist. Datenproduktion über den Pilot hinaus und belastbare Trainingsergebnisse bleiben an die jeweiligen Gates gebunden; unverifizierte Aufgaben werden nicht abgehakt.
+- **Teachable Machine** ist eine manuelle Vierklassen-Bildbaseline auf Actor-Crops mit Wasserkontext. Nur Train-Bilder werden hochgeladen; Val/Test bleiben nach Episode und Seed getrennt. Bildexport, importierbare Beispiellisten und Auswertungsanleitung gehören zur Pipeline. Der Browserlauf selbst ist manuell. Die Bildbaseline ersetzt weder zeitliche Clips noch das Pflicht-Fine-Tuning des Video-Backbones.
+- Nach Feedback zur groben ersten Darstellung: 720p, horizontnahe Kamera, Wasserband 56 %, prozedurale Himmelsbeleuchtung, feinere Wasser-Normalen und gegliederte Rigs. [CI 46470923084](https://github.com/liamlangedev/ocean-drowning-sim/actions/runs/46470923084), `coast-720p-demo`: echter Cycles-Render, keine Raster-Vorschau. Anatomie, Bewegungen und Wasser bleiben stilisiert. Das erste 720p-Sample prüft Komposition/Labels; kein fotorealistisches Qualitätsversprechen.
+- **Optik v3 (`procedural-coast-v3`)** nach Nutzerfeedback „sieht nicht gut aus“ zum ersten 720p-Sample: Wasser ist jetzt ein geschlossener, brechender Körper (IOR 1.333) mit Volumenabsorption/-streuung statt einer matten Fläche. Dazu kommen vierlagige, animierte Kräuselnormalen, entfernungsabhängige Rauheit, seltene Schaumkronen, Nishita-Himmel mit Wolkendecke, dunstige Landzungen am Horizont, glatte (Subdivision) nasse Körper, ein Kraul-Armzyklus und sinkende Beine bei Liegenden. Schattenstrahlen durchqueren die Wasseroberfläche ungebrochen (kein Kaustik-Solver), damit untergetauchte Haut belichtet bleibt. Auswahlkriterium war die visuelle Plausibilität im 720p-Vollbild, keine physikalisch exakte Optik.
+- **Physik-Änderung mit v3:** `swimming` Kopftiefe `0.13+0.05·sin` → `−0.005+0.035·sin` m bei Neigung 1.42 rad; `passive_drowning` Start `+0.055` → `−0.025` m. Vorher lagen Rumpf und Rücken sichtbar über der Wasserlinie. Labels und Kinematik-Features ändern sich dadurch. Ergebnisse des ersten Pilots und der v2-Sample sind mit v3 nicht direkt vergleichbar.
+- **Gischt** um Personen ist ein reiner Render-Effekt. Sie wird aus der Armgeschwindigkeit und der Kopfnähe zur Oberfläche berechnet und ist für die Label-Raycasts unsichtbar (`hide_viewport`). Sie korreliert physikalisch plausibel mit aktiven Klassen und ist damit ein möglicher Bild-Shortcut. Ablationen und Fehleranalyse müssen das berücksichtigen.
+- **720p-Pilot in CI:** acht Runner rendern je eine Episode (`hd-render`, Shard i/8), `hd-merge` validiert ohne Blender per Resume und erzeugt Manifest, Baselines, Kontaktbogen und Teachable-Machine-Export (`hd-pilot`). Cycles 8 Samples mit adaptivem Sampling und OIDN-Denoiser. Lokal etwa 23 s pro 720p-Frame bei 8 Threads.
+- **Automatische Teachable-Machine-Variante** (Nutzerwunsch, vorläufig bis zum manuellen Browserlauf): `python -m ocean_sim.auto_teachable <teachable-machine-ordner> --output …` trainiert nur auf `train/`. Rezept wie TM Standard-Bildmodell: eingefrorener Backbone, Dense 100 → Softmax, Adam lr 0.001, 50 Epochen, Batch 16. Backbone [`facebook/dinov2-small`](https://huggingface.co/facebook/dinov2-small) @ `ed25f3a3`, Apache-2.0. MobileNet-HF-Checkpoints nicht genutzt (Lizenz `other`). Vorhersage-CSVs im selben Format wie beim manuellen Lauf, Bewertung über `teachable evaluate`.
+- **Kaggle-GPU** (`scripts/kaggle_push.py`, privates Skript mit eingebettetem Commit-ZIP): 2× T4, Blender OptiX via `OCEAN_CYCLES_DEVICE=gpu`, Stage `train` für vorgerenderte Pilot-Datasets. GPU nur bei telefonisch verifiziertem Kaggle-Konto.
+- **Präsentation:** `scripts/build_presentation.py` (Scroll-Seite) und `scripts/build_deck.py` (Pitch-Deck, 14 Folien) erzeugen aus dem Pilot eigenständige HTML-Seiten unter `outputs/`. Schrift: [Inter](https://github.com/rsms/inter) 4.x, SIL Open Font License 1.1, eingecheckt unter `assets/fonts/` samt Lizenztext. Problemzahl im Deck: über 300.000 Ertrinkungstote 2021 laut [WHO Global status report on drowning prevention 2024](https://www.who.int/publications/i/item/9789240103962). Das ist Kontext, keine Aussage über die Wirksamkeit des Projekts.
+- **Triangulation und Rettungsschwimmer-Karte** (Nutzerwunsch): `python -m ocean_sim.triangulate <dataset> --output …` schätzt pro Frame und Person die 3D-Position als Kleinste-Quadrate-Schnittpunkt der Sichtstrahlen durch die Boxmitten aller kalibrierten Kameras, in denen die Person sichtbar ist (mindestens zwei, sonst `insufficient_views` statt einer Position). Die Simulator-Wahrheit dient nur der Fehlermessung. Auf dem v3-720p-Pilot: Median-Lagefehler je Episode 0,12–0,18 m, 90 %-Wert 0,33–0,41 m, Abdeckung 93–94 %. Grenzen: Die Boxen stammen aus der Simulation statt aus einem Detektor, die Wahrheit ist die Kopfposition und der Referenzpixel die Boxmitte, und die 2,4-m-Basis ist nur für den 14–17-m-Debugmaßstab geprüft (siehe [Kameradokument](camera-triangulation.md)). Die Karte im Deck zeigt Entfernung und Richtung relativ zu C-M und markiert „zuletzt gesehen“, wenn eine Person in weniger als zwei Kameras sichtbar ist.
+- **Deck:** englisch, Strand-Thema mit flachen Farben, Nahaufnahmen der Personen. `blender_episode.py --closeup KAMERA:x0,y0,x1,y1:3` rendert nur den Personenausschnitt in dreifacher Auflösung (gleiche Szene, gleiche Labels); ohne diese Frames skaliert der Generator das 720p-Video hoch.
+- Render-Smoke: offizielles [Blender 4.5.3](https://download.blender.org/release/Blender4.5/), [SHA-256](https://download.blender.org/release/Blender4.5/blender-4.5.3.sha256); Cycles/CPU als portabler Pfad, EEVEE bei funktionierendem EGL. Keine externen Assets.
+- Modell-Smoke-Kandidat (noch nicht final angenommen): [`google/vivit-b-16x2-kinetics400`](https://huggingface.co/google/vivit-b-16x2-kinetics400/blob/8a7171a57f79b9aaa58bc8d977c002a0ea0f0d42/README.md) (`8a7171a57f79b9aaa58bc8d977c002a0ea0f0d42`). Die Modellkarte kennzeichnet den Checkpoint als **MIT**; [Transformers-Code: Apache-2.0](https://github.com/huggingface/transformers/blob/v4.57.6/LICENSE). Gewichte werden nicht verteilt und beim Laden per SHA-256 geprüft. Testform `1×16×3×112×112`, nur letzter Backbone-Block plus neuer Kopf trainierbar. VideoMAE-base und TimeSformer-base wurden für diesen Pfad nicht gewählt: ihre Modellkarten verlangen CC BY-NC 4.0.
+
+## Umfangsänderung Produktpfad (2026-11-30)
+
+Der Nutzer will das Projekt zu einem Produkt machen, das Rettungsschwimmer unterstützt und potenziell automatisierte Rettungsdrohnen. Es soll auf echten Daten gebaut werden, nah an der Realität, in der echten Welt testbar und weitertrainierbar. Der Pitch wurde verworfen. Ausführlicher Plan: [product-plan.md](product-plan.md). Aufgaben: `ROADMAP.md` Phasen 6–14.
+
+Antworten des Nutzers (Abfrage 2026-11-30):
+
+| Frage | Entscheidung |
+|---|---|
+| Einsatz | **Feste Strandkameras** (Turm/Mast) |
+| Lizenzen | **Nur Forschung/Schule**: Forschungs- und NC-Lizenzen erlaubt, keine kommerzielle Nutzung geplant |
+| Echte Daten | **MOBDrone herunterladen** (Videos 5,5 GB und Annotationen, unter `outputs/real/`, nicht in Git; die 243 GB Einzelbilder nicht) |
+| Priorität | **Echte Erkennung zuerst**: Personendetektion und Tracking, gemessen auf echtem Material |
+
+Datenquellen (Details und Status in `product-plan.md` §3, künftig `docs/data-register.md`):
+
+- [MOBDrone](https://zenodo.org/records/5996890), Zenodo-Record 5996890, **CC BY 4.0** (auf Zenodo geprüft 2026-11-30). `annotations_person_coco_classes.json` geladen: 126.170 Bilder, 113.408 Personenboxen, 66 Clips, Boxbreite p10/p50/p90 = 21/39/66 px, `attributes.track_id` vorhanden. Drohnenperspektive (10–60 m), nicht die Zielperspektive.
+- SeaDronesSee: nur ein Roboflow-Spiegel nennt CC BY 4.0, das Original ist nicht geprüft. Bis zur Prüfung nicht verwenden.
+- Gwangalli beach (Roboflow, Klasse „Person-swimming“, CC BY 4.0 laut Suchergebnis). Seite gab 403 zurück, Perspektive und Umfang sind unklar.
+- RipVIS: CC BY-NC 4.0 mit Weitergabebeschränkung, nur Rippströmungen. Höchstens Kontext.
+- **Befund:** Es gibt keinen offen lizenzierten Datensatz echter Ertrinkungssituationen aus fester Strandperspektive. Notlagen werden deshalb gestellt aufgenommen (mit Einwilligung und Rettungsschwimmern) oder simuliert. Zahlen werden immer nach Quelle getrennt.
+
+Weitere Festlegungen:
+
+- **Detektor-Start:** [RT-DETRv2-r18](https://huggingface.co/PekingU/rtdetr_v2_r18vd), Apache-2.0 laut Modellkarte, COCO, 20,2 M Parameter. Revision und Hash werden bei 7.1 gepinnt. Ultralytics/YOLO ist wegen AGPL-3.0 nicht die Standardwahl.
+- **Tracker:** eigene, kleine Implementierung (IoU plus Kalman, ByteTrack-Stil) ohne neue schwere Abhängigkeit.
+- **Hinweise sind erklärbar und regelbasiert zuerst** („verloren seit X s“). Gelernte Modelle ergänzen sie. Der Mensch entscheidet, Drohnen nur in SITL und nur nach Freigabe.
+- **Realistische Menschen (MPFB 2.0.18, Add-on GPL-3.0-or-later, erzeugte Modelle CC0):** Die Installation in ein isoliertes Blender-Profil unter `.tools/` wurde vom Berechtigungssystem von Claude Code abgelehnt und wird nicht umgangen. Der Nutzer führt den Download selbst aus (erwartete SHA-256 `c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad`). Bis dahin ist ROADMAP 13.1 `[!]`.
+- Phasen 0–5 bleiben gültig. Ihre offenen Punkte blockieren den Produktpfad nicht (Begründung: Nutzerpriorität, und der Produktpfad baut auf echten statt auf synthetischen Daten).
+
+## Noch offen fuer M0/M1
+
+- Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?
+- Blender-Version und Render-Backend, die in der gewaehlten Colab-Runtime stabil funktionieren.
+- Konkreter Video-Backbone/Checkpoint nach Lizenz-, Speicher- und Verfuegbarkeitspruefung.
+- Ziel-FPS, Clipdauer, Zahl der Klassen-Transitions und Renderauflosung.
+- Meer-Szenenparameter und deren sinnvolle Bereiche fuer die beabsichtigte visuelle Schwierigkeit.
+- Ob das Dataset Einzelkamera oder synchronisierte Mehrkamera-Clips als primaere Eingabe nutzt. Startempfehlung: Daten fuer drei Ansichten speichern, zuerst ein Modell auf einer Ansicht trainieren und Multi-View als Ablation behandeln.
+- Finale Kamera-FOV/ROI: aus Blender-Projektion und Zielpixelgroesse ableiten, nicht aus angenommener realer Reichweite.
+- Welche Datenformate bei der Pilotmenge in Colab am performantesten und am einfachsten resumierbar sind.
+
+## Nicht als Fakten voraussetzen
+
+- Dass bestimmte Wellenbewegungsfrequenzen oder sichtbare Verhaltensmerkmale reale Notlagen universell kennzeichnen.
+- Dass eine gegebene Distanz stets eine bestimmte Bounding-Box-Pixelgroesse ergibt.
+- Dass Colab Blender-Rendering auf der GPU schneller oder ueberhaupt verfuegbar macht.
+- Dass eine bestimmte Modell-ID/Checkpoint-Bezeichnung verfuegbar oder unter Apache 2.0 lizenziert ist.
+- Dass synthetische Testguete reale Erkennungsguete belegt.
