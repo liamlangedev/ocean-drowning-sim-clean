@@ -59,6 +59,16 @@ Weitere Festlegungen:
 - **Realistische Menschen (MPFB 2.0.18, Add-on GPL-3.0-or-later, erzeugte Modelle CC0):** Die Installation in ein isoliertes Blender-Profil unter `.tools/` wurde vom Berechtigungssystem von Claude Code abgelehnt und wird nicht umgangen. Der Nutzer führt den Download selbst aus (erwartete SHA-256 `c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad`). Bis dahin ist ROADMAP 13.1 `[!]`.
 - Phasen 0–5 bleiben gültig. Ihre offenen Punkte blockieren den Produktpfad nicht (Begründung: Nutzerpriorität, und der Produktpfad baut auf echten statt auf synthetischen Daten).
 
+## MOBDrone-Fine-Tuning: Diagnose vor einem weiteren Volltraining (2026-12-01)
+
+- Bei Score-Floor 0,05 liegt der Kachel-AP50 nach 8 Epochen auf Val leicht unter Zero-Shot (0,2587 vs. 0,2753), auf dem bereits ausgewerteten Test aber höher (0,2682 vs. 0,1252). Nach 16 Epochen fällt der AP50 auf 0,0030/0,0012 trotz weiter sinkendem Loss. Der 8-Epochen-Checkpoint ist daher nicht pauschal gescheitert; die Ursache des späteren Einbruchs ist offen. Der bereits gemessene Test entscheidet nicht über die Lernrate.
+- `ocean_sim.detect_probe` vergleicht auf Kaggle die alten Lernraten 1e-4/1e-5 (Rest/Backbone) mit 1e-5/1e-6. Beide Läufe starten vom gleichen vortrainierten Checkpoint, verwenden dieselben Train-Kacheln und laufen zwei kurze Epochen ohne Warmup. Die Val-Flüge bleiben getrennt; AP50, Recall und Scores werden vor dem Training und nach jeder Epoche gemessen. Ein Score-Floor von 0,005 zeigt, ob bei 0,05 vor allem niedrig bewertete Treffer abgeschnitten werden. Die Stichprobe ist diagnostisch, keine vollwertige Abnahme.
+- Die nächste Entscheidung fällt nach Val: Ein Kandidat muss den Zero-Shot-Vergleich auf Val bestehen. Ein weiterer längerer Lauf braucht Zwischenvalidierung, Auswahl des besten Val-Checkpoints und einen Abbruch bei Verschlechterung. Ein besserer Loss allein reicht nicht. Kein automatischer Folgelauf.
+
+## Umfang der Vorführung (2026-12-01)
+
+Auf Nutzerwunsch besteht die Vorführung aus den Strandsimulationen, den synchronen Ansichten links, mittig und rechts sowie dem manuellen Teachable-Machine-Bildprojekt. Der vorbereitete Download enthält die vier Klassen des Simulators und ausschließlich Trainingsbilder. Die Diagnose des früheren Detektorpfads endete auf Kaggle mit `CANCEL_ACKNOWLEDGED`.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

@@ -2,9 +2,15 @@
 
 Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein darauf trainiertes, zeitliches Klassifikationsmodell. Das Dokument beschreibt eine Forschungs-/Lehrdemo, kein einsatzfaehiges Rettungs- oder Alarmsystem.
 
-## Produktpfad (ab 2026-11-30)
+## Aktuelle Demo – drei feste Turmkameras und Teachable Machine
 
-Neues Ziel: ein **Assistenzsystem für Rettungsschwimmer an festen Strandkameras**, gebaut auf **echten Daten** (zuerst [MOBDrone](https://zenodo.org/records/5996890), CC BY 4.0). Die Kette: Detektor → Tracker → Karte → erklärbare Hinweise → Konsole → Lernschleife, später eine Drohnen-Schnittstelle (nur Simulation). Der Mensch entscheidet immer. Plan: [docs/product-plan.md](docs/product-plan.md), Aufgaben: [ROADMAP.md](ROADMAP.md) Phasen 6–14. Bis zum Feldtest (14.3) gibt es keine Aussage zur realen Leistung am Strand.
+[Vorführpaket mit neun Simulationen herunterladen](https://github.com/liamlangedev/ocean-drowning-sim-clean/releases/tag/strand-demo-v1). ZIP entpacken und im entpackten Ordner `python3 -m http.server 8091 --bind 127.0.0.1` starten. Die [Stranddemo](http://127.0.0.1:8091) zeigt alle Szenen und die drei synchronen Kameraperspektiven. Unter **Teachable Machine** stehen vier Beispielklassen und ein Download mit 96 Trainingsbildern bereit.
+
+Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo benötigt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`, Python und ffmpeg.
+
+## Früherer Forschungspfad (archivierter Stand vom 2026-11-30)
+
+Das frühere Forschungsziel war ein **Assistenzsystem für Rettungsschwimmer an festen Strandkameras**, gebaut auf **echten Daten** (zuerst [MOBDrone](https://zenodo.org/records/5996890), CC BY 4.0). Die Kette: Detektor → Tracker → Karte → erklärbare Hinweise → Konsole → Lernschleife, später eine Drohnen-Schnittstelle (nur Simulation). Der Mensch entscheidet immer. Plan: [docs/product-plan.md](docs/product-plan.md), Aufgaben: [ROADMAP.md](ROADMAP.md) Phasen 6–14. Bis zum Feldtest (14.3) gibt es keine Aussage zur realen Leistung am Strand.
 
 ### Echte Daten: MOBDrone
 
@@ -27,6 +33,8 @@ Personendetektor auf echten Daten (ROADMAP 7.1): RT-DETRv2-r18, Apache-2.0, Revi
 ```bash
 uv run --no-sync python -m ocean_sim.detect $M/index --output $M/zeroshot-640   # --input-size 1280, --limit 8 für einen Smoke-Lauf
 ```
+
+Der kurze Kaggle-Lernratenvergleich endete mit `CANCEL_ACKNOWLEDGED`. Die Demo verwendet ausschließlich Simulationen.
 
 ## Aktueller Stand (Simulationspfad, Phasen 0–5)
 

@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus:** Simulationspfad (Phasen 0–5) steht: Optik v3, geshardeter 720p-Pilot (CI 46487682313), automatische Teachable-Machine-Variante, Triangulation. **Neue Priorität (Nutzerwunsch 2026-11-30): Produktpfad ab Phase 6.** Ziel ist ein Assistenzsystem für Rettungsschwimmer an festen Strandkameras, gebaut auf echten Daten, mit Lernschleife, später mit Drohnen-Schnittstelle. Plan: [docs/product-plan.md](docs/product-plan.md). 6.1/6.2 erledigt (MOBDrone ingestiert, Split nach Flügen). Nächster Schritt: 7.1 (Zero-Shot-Detektor auf MOBDrone-Test). Offen beim Nutzer: visuelle Freigabe 3.2, Colab 0.1/0.3, manueller Teachable-Machine-Lauf, MPFB-Installation (13.1).
+**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst neun Strandsimulationen, je drei feste Kameraperspektiven und einen manuellen Teachable-Machine-Bildversuch. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Offen sind die visuelle Pilotfreigabe und der manuelle Trainingsversuch.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -232,10 +232,10 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 - Nachweis:
 
 ### 7.3 Fine-Tuning auf echten Daten
-- Status: `[ ]`
+- Status: `[-]`
 - Aufgabe: Detektor auf MOBDrone-Train (plus geprüfte Zusatzquellen) feinabstimmen, Kaggle-T4, mit Resume; Ablation echt / echt+Sim / nur Sim.
 - Abnahme: Konfiguration, Checkpoint-Hash, Kurven und Ergebnisse auf dem eingefrorenen realen Test gespeichert; Vergleich gegen 7.1; Gewichte nicht in Git.
-- Nachweis:
+- Zwischenstand: Kachel-AP50 Val/Test: Zero-Shot 0,2753/0,1252, 8 Epochen 0,2587/0,2682, 16 Epochen 0,0030/0,0012 (Score-Floor 0,05). Berichte unter `outputs/kaggle-detector-{prev,16ep}/eval/`. Kaggle-Kontrolllauf [`ocean-sim-detector-lr-probe`](https://www.kaggle.com/code/hennoknut/ocean-sim-detector-lr-probe) beendet mit `CANCEL_ACKNOWLEDGED` (Snapshot `7f9f8e6`). Versuchsplan: gleiche kleine Trainingsstichprobe, zwei Lernraten, Zero-Shot und pro Epoche dieselbe Val-Stichprobe, kein Test. Kein neues Volltraining vor der Auswertung.
 
 ### 7.4 Fehleranalyse
 - Status: `[ ]`
@@ -280,7 +280,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 ## Phase 10: Rettungsschwimmer-Konsole
 
 ### 10.1 Replay- und Live-Konsole
-- Status: `[ ]`
+- Status: `[-]`
+- Teilergebnis für den verkleinerten Umfang ist die Replay-Demo mit neun Simulationen, drei festen Kameras und Trainingsbildern. Die umfangreiche Konsole ist zurückgestellt.
 - Aufgabe: Lokale Web-Konsole auf Basis von `dashboard.py`: Kamerabilder mit Boxen/IDs, Karte mit Badezone und Distanzringen, Personenliste nach Hinweisstufe, Buttons Quittieren / Einsatz / Fehlhinweis mit Log; sichtbare Ausfallmeldung.
 - Abnahme: HTTP-Tests für API und Log; Browser-Check mit Sim- und Real-Replay; Kennzeichnung „Assistenz, keine Diagnose“.
 - Nachweis:
@@ -370,6 +371,10 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-11-30 | Auf Wunsch wird direkt auf `main` gearbeitet: `main` per Fast-Forward auf `implementation/roadmap` (`3bdab7f`) gebracht, kein Force-Push; CI läuft jetzt auch bei Pushes auf `main`. | `.github/workflows/pipeline.yml` |
 | 2026-11-30 | Auf Wunsch des Nutzers: Branch `implementation/roadmap` gelöscht (vollständig in `main`), alle Commits auf Autor Liam Lange umgeschrieben ohne Co-Author-Zeilen (Force-Push auf `main`, Inhalt unverändert), Repository öffentlich. Commit-Hashes in diesem Dokument auf die neuen Hashes umgestellt; CI-Run-IDs bleiben gültig. Vorher die History auf Tokens, Kontonamen und lokale Pfade geprüft (keine Funde). | `git diff backup/pre-rewrite main` leer |
 | 2026-11-30 | 6.1 und 6.2: Datenregister; MOBDrone geladen (MD5 geprüft), `ocean_sim.real` (Ingest für Videos plus COCO, Split nach Flügen, Validator, Frame-Decoder, Kontaktbogen). | `docs/data-register.md`, `tests/test_real.py` |
+
+| 2026-12-01 | 7.3: Vorhandene Testmessung der 8 Epochen nachgetragen und nach dem 16-Epochen-Einbruch einen begrenzten Kaggle-Lernratenvergleich für Train/Val gestartet. | Snapshot `7f9f8e6`, Kaggle-Version 1; 7 Detektor- und 4 Tracker-Tests lokal bestanden. |
+
+| 2026-12-01 | Auf Nutzerwunsch Demo auf Simulationen aus drei festen Kameras und das Teachable-Machine-Bildprojekt begrenzt. | `scripts/build_station.py`, 27 abspielbare Perspektiven und 96 Trainingsbilder. |
 
 ## Regeln zum Abhaken
 
