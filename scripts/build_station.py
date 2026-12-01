@@ -3,11 +3,15 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import sys
 import subprocess
 import tempfile
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'src'))
+from ocean_sim.triangulate import episode_map
+
 TITLES = ['Ruhige See', 'Bewegte Oberfläche', 'Schwimmen bei wenig Wind', 'Hoher Wellengang',
           'Sichtwechsel am Wellenkamm', 'Wassertreten in der Gruppe', 'Bewegung bei Seitenwellen', 'Verdeckung bei Dünung']
 CAMERAS = ['C-L', 'C-M', 'C-R']
@@ -22,6 +26,10 @@ def build(output, pilot, package, extra):
     if extra:
         episodes.append(extra/'episode.json')
     scenes = []
+    manifest = json.loads((pilot/'manifest.json').read_text())
+    splits = {row['episode_id']: row['split'] for row in manifest['episodes']}
+    tracks_path = pilot.parent/'tracks.json'
+    tracks = json.loads(tracks_path.read_text()) if tracks_path.is_file() else {}
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         site = Path(tmp)/'site'
@@ -35,14 +43,46 @@ def build(output, pilot, package, extra):
             title = TITLES[seed-200] if 200 <= seed < 208 else f'Küstenszene {seed}'
             if extra and file.parent == extra:
                 title = 'Rundblick vom Wachturm'
+            crops = {}
             for cam in CAMERAS:
                 source = file.parent/meta['videos'][cam]['clean']['path']
                 dest = site/'media'/key
                 dest.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, dest/f'{cam}.mp4')
-                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(source), '-frames:v', '1',
+                # Round the water band's top inward for chroma-subsampled H.264.
+                left, top, right, bottom = meta['cameras'][cam]['water_band_xyxy_px']
+                top += top % 2
+                size = [right-left, bottom-top]
+                cropped = dest/f'{cam}.mp4'
+                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(source),
+                                '-vf', f'crop={size[0]}:{size[1]}:{left}:{top}', '-an', '-c:v', 'libx264',
+                                '-threads', '2', '-preset', 'veryfast', '-crf', '18', '-movflags', '+faststart', str(cropped)], check=True)
+                crops[cam] = (left, top, right, bottom)
+                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(cropped), '-frames:v', '1',
                                 '-vf', 'scale=600:-2', '-threads', '1', str(dest/f'{cam}.jpg')], check=True)
-            scenes.append({'id': key, 'title': title, 'seed': seed, 'seconds': meta['config']['frames']/meta['config']['fps']})
+            geometry = episode_map(file.parent)
+            rows = [json.loads(line) for line in (file.parent/meta['labels']).read_text().splitlines()]
+            data = {'fps': meta['config']['fps'], 'sizes': {cam: [r-l,b-t] for cam,(l,t,r,b) in crops.items()},
+                    'summary': geometry['summary'], 'baseline': geometry['baseline_m'], 'frames': [],
+                    'split': splits.get(key, 'Demo'), 'score_labels': tracks.get('labels', []),
+                    'score_camera': tracks.get('camera'), 'scores': tracks.get('episodes', {}).get(key, [])}
+            for row, mapped in zip(rows, geometry['frames'], strict=True):
+                people = []
+                for actor, estimate in zip(row['actors'], mapped['people'], strict=True):
+                    assert actor['actor_id'] == estimate['actor_id']
+                    boxes = {}
+                    for cam, (left, top, right, bottom) in crops.items():
+                        box = actor['views'][cam]['bbox_xyxy_px']
+                        boxes[cam] = None
+                        if box:
+                            x0, y0 = max(box[0], left), max(box[1], top)
+                            x1, y1 = min(box[2], right), min(box[3], bottom)
+                            if x0 < x1 and y0 < y1:
+                                boxes[cam] = [x0-left, y0-top, x1-left, y1-top]
+                    people.append({**estimate, 'boxes': boxes})
+                data['frames'].append(people)
+            (dest/'pipeline.json').write_text(json.dumps(data, separators=(',', ':')))
+            scenes.append({'id': key, 'title': title, 'seed': seed, 'hasScores': bool(data['scores']),
+                           'seconds': meta['config']['frames']/meta['config']['fps']})
         examples = json.loads((package/'examples.json').read_text())
         train = [row for row in examples['examples'] if row['split'] == 'train']
         if not train or {r['label'] for r in train} != set(examples['labels']):
@@ -59,7 +99,18 @@ def build(output, pilot, package, extra):
             row = group[len(group)//2]
             shutil.copyfile(package/row['path'], site/f'{label}.jpg')
             samples.append({'label': label, 'count': len(group)})
-        (site/'catalog.json').write_text(json.dumps({'scenes': scenes, 'samples': samples}, ensure_ascii=False))
+        metrics = []
+        baselines = pilot.parent/'baselines.json'
+        if baselines.is_file():
+            report = json.loads(baselines.read_text())
+            for key, name in [('majority', 'Mehrheitsklasse'), ('kinematic_gt_nearest_centroid', 'Bewegung aus Simulator-Koordinaten')]:
+                metrics.append({'name': name, 'unit': 'Clips', **{s: report[key][s]['clip_metrics']['macro_f1'] for s in ('val', 'test')}})
+        image_report = pilot.parent/'auto-teachable/results.json'
+        if image_report.is_file():
+            report = json.loads(image_report.read_text())['reports']
+            metrics.append({'name': 'DINOv2 mit trainiertem Bildkopf', 'unit': 'Einzelbilder',
+                            **{s: report[s]['clip_metrics']['macro_f1'] for s in ('val', 'test')}})
+        (site/'catalog.json').write_text(json.dumps({'scenes': scenes, 'samples': samples, 'metrics': metrics}, ensure_ascii=False))
         site.rename(output)
     print(f'{len(scenes)} Simulationen · {len(train)} Trainingsbilder · {output}')
 

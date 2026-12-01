@@ -6,7 +6,7 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 [Vorführpaket mit neun Simulationen herunterladen](https://github.com/liamlangedev/ocean-drowning-sim-clean/releases/tag/strand-demo-v1). ZIP entpacken und im entpackten Ordner `python3 -m http.server 8091 --bind 127.0.0.1` starten. Die [Stranddemo](http://127.0.0.1:8091) zeigt alle Szenen und die drei synchronen Kameraperspektiven. Unter **Teachable Machine** stehen vier Beispielklassen und ein Download mit 96 Trainingsbildern bereit.
 
-Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo benötigt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`, Python und ffmpeg.
+Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
 
 ## Früherer Forschungspfad (archivierter Stand vom 2026-11-30)
 

@@ -281,7 +281,7 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 
 ### 10.1 Replay- und Live-Konsole
 - Status: `[-]`
-- Teilergebnis für den verkleinerten Umfang ist die Replay-Demo mit neun Simulationen, drei festen Kameras und Trainingsbildern. Die umfangreiche Konsole ist zurückgestellt.
+- Teilergebnis für den verkleinerten Umfang ist die Replay-Demo mit neun Simulationen, drei festen Kameras und Trainingsbildern. Die Bildanalyse zeigt je Frame die Klassen und Sichtbarkeit aus der Simulation, die Position aus zwei oder drei Ansichten und verfügbare Modellvorhersagen. 27 Kameraclips mit 1280×402 px und 2.350 Boxen im Wasserband geprüft.
 - Aufgabe: Lokale Web-Konsole auf Basis von `dashboard.py`: Kamerabilder mit Boxen/IDs, Karte mit Badezone und Distanzringen, Personenliste nach Hinweisstufe, Buttons Quittieren / Einsatz / Fehlhinweis mit Log; sichtbare Ausfallmeldung.
 - Abnahme: HTTP-Tests für API und Log; Browser-Check mit Sim- und Real-Replay; Kennzeichnung „Assistenz, keine Diagnose“.
 - Nachweis:

@@ -30,13 +30,16 @@ function select(scene, nextCamera) {
   };
   video.poster = `${base}.jpg`;
   video.src = `${base}.mp4`;
+  analysis.load(scene);
   for (const button of document.querySelectorAll('#views button')) button.setAttribute('aria-pressed', button.dataset.camera === camera);
   for (const button of document.querySelectorAll('#library button')) button.setAttribute('aria-pressed', button.dataset.id === scene.id);
 }
 async function init() {
   const response = await fetch('catalog.json');
   if (!response.ok) throw Error('Katalog fehlt');
-  const {scenes, samples} = await response.json();
+  const catalog = await response.json();
+  const {scenes, samples} = catalog;
+  analysis.overview(catalog);
   for (const [id, name] of Object.entries(cameraNames)) {
     const button = element('button', name);
     button.dataset.camera = id;
@@ -60,8 +63,8 @@ async function init() {
   select(scenes.find(scene => scene.id === 'demo-long') || scenes[0], 'C-M');
 }
 video.addEventListener('error', () => { document.querySelector('#media-error').hidden = false; });
-init().catch(() => {
+document.addEventListener('DOMContentLoaded', () => init().catch(() => {
   const error = document.querySelector('#error');
   error.textContent = 'Die Szenen konnten nicht geladen werden. Bitte den vollständigen Demo-Ordner mit dem lokalen HTTP-Server öffnen.';
   error.hidden = false;
-});
+}));
