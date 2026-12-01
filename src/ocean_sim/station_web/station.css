@@ -26,6 +26,7 @@ video { display: block; width: 100%; height: auto; background: #173b40; }
 #boxes { position:absolute; inset:0; pointer-events:none; }
 .personbox { position:absolute; border:2px solid #ffe6a1; }
 .personbox b { position:absolute; bottom:100%; left:-2px; font:11px monospace; background:#ffe6a1; color:#14383c; }
+.personbox.prediction{border-color:#70fbe2}.personbox.prediction b{background:#70fbe2}#reference-toggle{font-size:14px}
 #inspect,#auswertung { margin-top:16px; padding:16px; background:#fffefa; border:1px solid #d8ded7; border-radius:12px; }
 #inspect .label { margin-top:0; } #inspect .label h2 { margin:0; } #frame { font:12px monospace; } #scrub { width:100%; accent-color:#245951; } #plot { width:min(100%,660px); margin-top:10px; }
 #metrics,#readout { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-size:14px; } th,td { text-align:left; padding:8px; border-bottom:1px solid #dce3dc; } th { color:#41645a; }

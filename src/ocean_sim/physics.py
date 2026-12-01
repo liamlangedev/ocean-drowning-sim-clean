@@ -55,6 +55,7 @@ class Actor:
     def __init__(self, cfg, index):
         self.id = f"a{index:02d}"
         self.label = cfg["actors"][index]
+        self.profile = cfg['motion_profiles'][index] if 'motion_profiles' in cfg else None
         self.duration = cfg["frames"] / cfg["fps"]
         rng = Random(cfg["seed"] * 143971 + index)
         slots = list(range(8))
@@ -92,14 +93,37 @@ class Actor:
             x, y = self.x0, self.y0
             depth = -0.025 - 0.22*min(1, max(0, (t-self.transition) / max(self.duration-self.transition, 0.01)))
             tilt, arm, state = 1.5 + 0.09*m.sin(p/3), 0.05, ("submerging" if onset else "drifting")
+        yaw = self.yaw
+        roll = 0.09*m.sin(p/2)
+        arm_phase = m.pi if label == 'swimming' else 1.4
+        if self.profile == 'breaststroke':
+            x = self.x0 + self.direction*(.42*t + .06*(m.sin(p)-m.sin(self.phase)))
+            depth += .065*m.cos(p)
+            tilt, arm, arm_phase = 1.12, .85, 0
+        elif self.profile == 'glide':
+            x = self.x0 + self.direction*.52*t
+            tilt, arm, arm_phase = 1.5, .12, 0
+        elif self.profile == 'turn':
+            yaw += 1.1*t
+            arm = .55
+        elif self.profile == 'scull':
+            x += self.direction*.18*t
+            arm, arm_phase = .72, .3
+        elif self.profile == 'short_bursts':
+            arm *= .25 + .75*max(0, m.sin(p*.6))
+            depth += .08*m.sin(p*1.7)
+        elif self.profile == 'slow_roll':
+            roll += .7*m.sin(p*.22)
+            depth += .025*m.sin(p*.4)
         x += ocean.drift[0]*t
         y += ocean.drift[1]*t
         pos, normal = ocean.surface(x, y, t)
-        rotation = (tilt, 0.09*m.sin(p/2), self.yaw + (m.pi/2 if self.direction > 0 else -m.pi/2))
+        rotation = (tilt, roll, yaw + (m.pi/2 if self.direction > 0 else -m.pi/2))
         return {"world_xyz_gt": (x, y, pos[2] + depth), "orientation_xyz_rad": rotation,
                 "water_height_m": pos[2], "water_normal": normal,
                 "head_water_offset_m": depth, "motion_state": state,
-                "arm_angles": [arm*m.sin(p), arm*m.sin(p + (m.pi if label == "swimming" else 1.4))]}
+                **({'motion_profile': self.profile} if self.profile is not None else {}),
+                "arm_angles": [arm*m.sin(p), arm*m.sin(p + arm_phase)]}
 
     def sample(self, ocean, t):
         result = self.pose(ocean, t)

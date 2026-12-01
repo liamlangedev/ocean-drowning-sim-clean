@@ -6,6 +6,8 @@ import math
 from pathlib import Path
 
 LABELS = ("swimming", "treading_safe", "active_drowning", "passive_drowning")
+MOTIONS = {'swimming': ('crawl', 'breaststroke', 'glide'), 'treading_safe': ('steady', 'turn', 'scull'),
+           'active_drowning': ('irregular', 'short_bursts'), 'passive_drowning': ('drifting', 'slow_roll')}
 CAMERAS = ("C-L", "C-M", "C-R")
 
 
@@ -32,7 +34,8 @@ def pair(value, lo, hi, where):
 
 
 def validate(cfg):
-    keys(cfg, ("version", "seed", "fps", "frames", "width", "height", "wave", "camera", "light", "actors", "sensor"), "scene")
+    optional = ('motion_profiles',) if 'motion_profiles' in cfg else ()
+    keys(cfg, (*optional, "version", "seed", "fps", "frames", "width", "height", "wave", "camera", "light", "actors", "sensor"), "scene")
     for k, lo, hi in (("version", 1, 1), ("seed", 0, 2**32 - 1), ("fps", 1, 60),
                       ("frames", 2, 3600), ("width", 80, 3840), ("height", 48, 2160)):
         number(cfg[k], lo, hi, k, True)
@@ -41,6 +44,11 @@ def validate(cfg):
     if not isinstance(cfg["actors"], list) or not cfg["actors"] or len(cfg["actors"]) > 8 or any(
             not isinstance(label, str) or label not in LABELS for label in cfg["actors"]):
         raise ValueError(f"actors: 1–8 Einträge aus {LABELS} erwartet")
+    if 'motion_profiles' in cfg:
+        profiles = cfg['motion_profiles']
+        if not isinstance(profiles, list) or len(profiles) != len(cfg['actors']) or any(
+                p not in MOTIONS[label] for p, label in zip(profiles, cfg['actors'])):
+            raise ValueError('motion_profiles: ein passendes Bewegungsprofil pro Person erforderlich')
     wave, cam, light, sensor = (cfg[k] for k in ("wave", "camera", "light", "sensor"))
     keys(wave, ("amplitude", "components", "wavelength", "drift"), "wave")
     number(wave["amplitude"], 0, 1.2, "wave.amplitude")

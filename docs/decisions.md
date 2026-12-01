@@ -69,6 +69,10 @@ Weitere Festlegungen:
 
 Auf Nutzerwunsch besteht die Vorführung aus den Strandsimulationen, den synchronen Ansichten links, mittig und rechts sowie dem manuellen Teachable-Machine-Bildprojekt. Der vorbereitete Download enthält die vier Klassen des Simulators und ausschließlich Trainingsbilder. Die Diagnose des früheren Detektorpfads endete auf Kaggle mit `CANCEL_ACKNOWLEDGED`.
 
+## Varianten und Personenerkennung (2026-12-01)
+
+Acht zusätzliche Raster-Vorschauen variieren die Besetzung und Bewegungsprofile unabhängig von den vier Klassen des Pilotmodells. YOLOX-S liefert Personenboxen auf den zugeschnittenen Kamerabildern. Der Tracker verarbeitet diese Boxen pro Kamera. Die Positionsschätzung verwendet weiterhin kalibrierte Kameras und Simulatorboxen mit bekannten IDs. Die Modellkarte des [OpenCV Model Zoo](https://huggingface.co/opencv/object_detection_yolox/tree/78c368f74ce73ee28fc7a1be418a598c71b58b52) führt die ONNX-Dateien unter Apache 2.0. Der Inferenzcode prüft vor dem Laden deren SHA-256-Wert.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

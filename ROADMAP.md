@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst neun Strandsimulationen, je drei feste Kameraperspektiven und einen manuellen Teachable-Machine-Bildversuch. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Offen sind die visuelle Pilotfreigabe und der manuelle Trainingsversuch.
+**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Offen sind die visuelle Pilotfreigabe und der manuelle Trainingsversuch.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -221,6 +221,7 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 
 ### 7.1 Zero-Shot-Baseline
 - Status: `[-]`
+- Demo-Erweiterung auf Nutzerwunsch: YOLOX-Personenerkennung auf den Turmkameras und zusätzliche Simulationsbesetzungen mit Bewegungsvarianten.
 - Aufgabe: RT-DETRv2-r18 (Apache-2.0, COCO) mit Klasse „person“ auf dem MOBDrone-Testsplit auswerten; Revision und Hash pinnen.
 - Abnahme: AP50, Recall bei fester Präzision und Recall nach Boxgröße (<16, 16–32, 32–64, >64 px) gespeichert; Laufzeit pro Frame (CPU/T4) gemessen; Stichprobe der Fehler gespeichert. Quelle `real-drohne`.
 - Nachweis:
@@ -375,6 +376,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-01 | 7.3: Vorhandene Testmessung der 8 Epochen nachgetragen und nach dem 16-Epochen-Einbruch einen begrenzten Kaggle-Lernratenvergleich für Train/Val gestartet. | Snapshot `7f9f8e6`, Kaggle-Version 1; 7 Detektor- und 4 Tracker-Tests lokal bestanden. |
 
 | 2026-12-01 | Auf Nutzerwunsch Demo auf Simulationen aus drei festen Kameras und das Teachable-Machine-Bildprojekt begrenzt. | `scripts/build_station.py`, 27 abspielbare Perspektiven und 96 Trainingsbilder. |
+
+| 2026-12-01 | Acht zusätzliche Besetzungen mit ein bis acht Personen. YOLOX-S auf allen 51 Kameraclips ausgewertet. | 160 Treffer auf 2.350 Blender-Referenzboxen und 64 auf 2.427 Raster-Referenzboxen bei IoU ≥ 0,5 und Score ≥ 0,10. `outputs/station/catalog.json`, Kaggle `seewacht-yolox-variants` v1. |
 
 ## Regeln zum Abhaken
 

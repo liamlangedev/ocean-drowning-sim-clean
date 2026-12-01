@@ -22,7 +22,7 @@ function select(scene, nextCamera) {
   camera = nextCamera;
   const base = `media/${encodeURIComponent(scene.id)}/${camera}`;
   document.querySelector('#media-error').hidden = true;
-  document.querySelector('#meta').textContent = `SIMULATION · SEED ${scene.seed}`;
+  document.querySelector('#meta').textContent = `${scene.preview ? 'RASTERVORSCHAU' : 'BLENDER'} · SEED ${scene.seed}`;
   document.querySelector('#title').textContent = scene.title;
   video.onloadedmetadata = () => {
     video.currentTime = Math.min(time, video.duration);
@@ -50,7 +50,7 @@ async function init() {
     const button = element('button');
     button.dataset.id = scene.id;
     const title = element('strong', scene.title);
-    button.append(picture(`media/${encodeURIComponent(scene.id)}/C-M.jpg`), title, element('small', `${scene.seconds.toLocaleString('de-DE')} s · 3 Perspektiven`));
+    button.append(picture(`media/${encodeURIComponent(scene.id)}/C-M.jpg`), title, element('small', `${scene.people ?? 4} Personen · ${scene.preview ? 'Rastervorschau' : 'Blender'} · ${scene.seconds.toLocaleString('de-DE')} s`));
     button.onclick = () => { select(scene, 'C-M'); document.querySelector('.viewer').scrollIntoView({block:'start'}); };
     document.querySelector('#library').append(button);
   }

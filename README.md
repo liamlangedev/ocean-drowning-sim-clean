@@ -4,9 +4,20 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 ## Aktuelle Demo – drei feste Turmkameras und Teachable Machine
 
-[Vorführpaket mit neun Simulationen herunterladen](https://github.com/liamlangedev/ocean-drowning-sim-clean/releases/tag/strand-demo-v1). ZIP entpacken und im entpackten Ordner `python3 -m http.server 8091 --bind 127.0.0.1` starten. Die [Stranddemo](http://127.0.0.1:8091) zeigt alle Szenen und die drei synchronen Kameraperspektiven. Unter **Teachable Machine** stehen vier Beispielklassen und ein Download mit 96 Trainingsbildern bereit.
+[Vorführpaket mit 17 Simulationen und YOLOX herunterladen](https://github.com/liamlangedev/ocean-drowning-sim-clean/releases/tag/strand-demo-v2). ZIP entpacken und im entpackten Ordner `python3 -m http.server 8091 --bind 127.0.0.1` starten. Die [Stranddemo](http://127.0.0.1:8091) zeigt alle Szenen und die drei synchronen Kameraperspektiven. Unter **Teachable Machine** stehen vier Beispielklassen und ein Download mit 96 Trainingsbildern bereit.
 
 Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
+
+### Zusätzliche Szenen und YOLOX
+
+Die acht zusätzlichen Szenen zeigen eine bis acht Personen und zehn Bewegungsprofile. `PYTHONPATH=src python scripts/build_variants.py --output outputs/demo-variants` erzeugt die Rastervorschauen. Für Cycles dieselbe Konfiguration mit `--engine cycles --blender <Blender-Pfad>` verwenden. Beim Stationsbau `--variants outputs/demo-variants` ergänzen.
+
+Die Ansicht **YOLO-Erkennung** zeigt vorab berechnete Personenboxen und daraus gebildete Tracks je Kamera. Für einen eigenen Lauf `opencv-python-headless==4.12.0.88` installieren und die [YOLOX-S-Gewichte](https://huggingface.co/opencv/object_detection_yolox/blob/78c368f74ce73ee28fc7a1be418a598c71b58b52/object_detection_yolox_2022nov.onnx) herunterladen. Das Skript prüft den SHA-256-Hash. Im Projektverzeichnis ausführen:
+
+```bash
+python scripts/station_yolo.py outputs/strand-demo /pfad/zum/modell.onnx
+PYTHONPATH=src python scripts/station_tracks.py outputs/strand-demo
+```
 
 ## Früherer Forschungspfad (archivierter Stand vom 2026-11-30)
 

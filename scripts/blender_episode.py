@@ -502,7 +502,13 @@ def main():
                 root.rotation_euler = sample['orientation_xyz_rad']
                 for side, (shoulder,elbow), (hip,knee), angle in zip((-1,1), arms, legs, sample['arm_angles']):
                     label=actor.label
-                    if label == 'swimming':
+                    if actor.profile == 'breaststroke':
+                        shoulder.rotation_euler = (-.65+.55*angle, side*(.8+.5*angle), side*.45*angle)
+                        elbow.rotation_euler.z = side*(.65-.45*angle)
+                    elif actor.profile == 'glide':
+                        shoulder.rotation_euler = (-1.4, -side*1.1, side*.08*angle)
+                        elbow.rotation_euler.z = side*.08
+                    elif label == 'swimming':
                         # Front-crawl circle from the physics phase: overhead → pull (down/front) → past hip → recovery.
                         stroke = math.tau*actor.cadence*t + actor.phase + (math.pi if side > 0 else 0)
                         shoulder.rotation_mode = 'YXZ'

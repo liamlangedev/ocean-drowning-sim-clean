@@ -17,7 +17,7 @@ TITLES = ['Ruhige See', 'Bewegte Oberfläche', 'Schwimmen bei wenig Wind', 'Hohe
 CAMERAS = ['C-L', 'C-M', 'C-R']
 
 
-def build(output, pilot, package, extra):
+def build(output, pilot, package, extra, variants=None):
     if output.exists():
         raise FileExistsError(f'Bitte einen neuen Ausgabeordner wählen: {output}')
     episodes = sorted((pilot/'episodes').glob('*/episode.json'))
@@ -25,6 +25,13 @@ def build(output, pilot, package, extra):
         raise ValueError('Pilot enthält keine Episoden')
     if extra:
         episodes.append(extra/'episode.json')
+    variant_titles = {}
+    if variants:
+        from build_variants import SCENES
+        for i, title in enumerate(SCENES, 1):
+            file = variants/f'variant-{i:02}'/'episode.json'
+            episodes.append(file)
+            variant_titles[file] = title
     scenes = []
     manifest = json.loads((pilot/'manifest.json').read_text())
     splits = {row['episode_id']: row['split'] for row in manifest['episodes']}
@@ -43,6 +50,7 @@ def build(output, pilot, package, extra):
             title = TITLES[seed-200] if 200 <= seed < 208 else f'Küstenszene {seed}'
             if extra and file.parent == extra:
                 title = 'Rundblick vom Wachturm'
+            title = variant_titles.get(file, title)
             crops = {}
             for cam in CAMERAS:
                 source = file.parent/meta['videos'][cam]['clean']['path']
@@ -78,11 +86,12 @@ def build(output, pilot, package, extra):
                             x1, y1 = min(box[2], right), min(box[3], bottom)
                             if x0 < x1 and y0 < y1:
                                 boxes[cam] = [x0-left, y0-top, x1-left, y1-top]
-                    people.append({**estimate, 'boxes': boxes})
+                    people.append({**estimate, 'boxes': boxes, 'motion': actor.get('motion_profile', actor['motion_state'])})
                 data['frames'].append(people)
             (dest/'pipeline.json').write_text(json.dumps(data, separators=(',', ':')))
             scenes.append({'id': key, 'title': title, 'seed': seed, 'hasScores': bool(data['scores']),
-                           'seconds': meta['config']['frames']/meta['config']['fps']})
+                           'seconds': meta['config']['frames']/meta['config']['fps'], 'people': len(meta['config']['actors']),
+                           'preview': meta['engine'] == 'RASTER_PREVIEW'})
         examples = json.loads((package/'examples.json').read_text())
         train = [row for row in examples['examples'] if row['split'] == 'train']
         if not train or {r['label'] for r in train} != set(examples['labels']):
@@ -120,6 +129,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=ROOT/'outputs/strand-demo')
     parser.add_argument('--pilot', type=Path, default=ROOT/'outputs/hd/dataset')
     parser.add_argument('--teachable', type=Path, default=ROOT/'outputs/hd/teachable-machine')
+    parser.add_argument('--variants', type=Path, help='Zusätzliche Szenen aus build_variants.py')
     parser.add_argument('--long-episode', type=Path)
     args = parser.parse_args()
-    build(args.output, args.pilot, args.teachable, args.long_episode)
+    build(args.output, args.pilot, args.teachable, args.long_episode, args.variants)
