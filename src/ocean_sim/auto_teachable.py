@@ -108,7 +108,7 @@ def run(package, output, **options):
 
 def predict_tracks(package, episodes, output, camera='C-M', **options):
     """Class probabilities for every visible person in every frame of the given episode folders (same crop as the export)."""
-    from .clips import crop, decoded, water_crop_box
+    from .clips import crop, episode_image, water_crop_box
     from .episode import read_episode
 
     model = fit(package, **options)
@@ -117,10 +117,6 @@ def predict_tracks(package, episodes, output, camera='C-M', **options):
     for folder in episodes:
         folder = Path(folder)
         meta, rows = read_episode(folder)
-        video = meta['videos'][camera]['clean']
-        w, h = video['size']
-        data = decoded(folder/video['path'], w, h, len(rows))
-        step = w*h*3
         crops, keys = [], []
         for row in rows:
             frame = None
@@ -129,7 +125,7 @@ def predict_tracks(package, episodes, output, camera='C-M', **options):
                 if box is None:
                     continue
                 if frame is None:
-                    frame = Image.frombytes('RGB', (w, h), data[row['frame']*step:(row['frame']+1)*step])
+                    frame = episode_image(folder, meta, camera, row['frame'])
                 crops.append(crop(frame, box, 224))
                 keys.append((row['frame'], actor['actor_id']))
         frames = [{} for _ in rows]

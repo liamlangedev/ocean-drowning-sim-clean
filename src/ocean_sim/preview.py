@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from .config import digest, dump
-from .physics import Actor, Ocean, cameras, in_image, project, roi_points
+from .physics import Actor, Ocean, cameras, cropped_camera, in_image, project, roi_points, water_render_box
 
 
 def add(x,y,z=1):
@@ -93,10 +93,12 @@ def frame_image(cfg, ocean, camera, actors, tracks, t):
     return im
 
 
-def render_preview(cfg, root):
+def render_preview(cfg, root, *, water_only=False):
     waves=Ocean(cfg)
     actors=[Actor(cfg,i) for i in range(len(cfg['actors']))]
     cams=cameras(cfg)
+    if water_only:
+        cams = {name: cropped_camera(cam, water_render_box(cam)) for name, cam in cams.items()}
     for name in cams:
         (root/'frames'/name).mkdir(parents=True)
     with (root/'labels.jsonl').open('w',encoding='utf-8') as stream:

@@ -10,6 +10,9 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
+from ocean_sim.episode import check_episode, frame_fingerprint, replay_video
+from ocean_sim.track import Tracker
+from ocean_sim.physics import water_render_box
 from ocean_sim.triangulate import episode_map
 
 TITLES = ['Ruhige See', 'Bewegte Oberfläche', 'Schwimmen bei wenig Wind', 'Hoher Wellengang',
@@ -51,19 +54,23 @@ def build(output, pilot, package, extra, variants=None):
             if extra and file.parent == extra:
                 title = 'Rundblick vom Wachturm'
             title = variant_titles.get(file, title)
+            native = meta.get('media_profile') == 'water-frames'
+            if native:
+                check_episode(file.parent)
             crops = {}
             for cam in CAMERAS:
-                source = file.parent/meta['videos'][cam]['clean']['path']
                 dest = site/'media'/key
                 dest.mkdir(parents=True, exist_ok=True)
-                # Round the water band's top inward for chroma-subsampled H.264.
-                left, top, right, bottom = meta['cameras'][cam]['water_band_xyxy_px']
-                top += top % 2
-                size = [right-left, bottom-top]
+                left, top, right, bottom = water_render_box(meta['cameras'][cam])
                 cropped = dest/f'{cam}.mp4'
-                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(source),
-                                '-vf', f'crop={size[0]}:{size[1]}:{left}:{top}', '-an', '-c:v', 'libx264',
-                                '-threads', '2', '-preset', 'veryfast', '-crf', '18', '-movflags', '+faststart', str(cropped)], check=True)
+                if native:
+                    replay_video(file.parent, cam, cropped)
+                else:
+                    source = file.parent/meta['videos'][cam]['clean']['path']
+                    size = [right-left, bottom-top]
+                    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(source),
+                                    '-vf', f'crop={size[0]}:{size[1]}:{left}:{top}', '-an', '-c:v', 'libx264',
+                                    '-threads', '2', '-preset', 'veryfast', '-crf', '18', '-movflags', '+faststart', str(cropped)], check=True)
                 crops[cam] = (left, top, right, bottom)
                 subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', str(cropped), '-frames:v', '1',
                                 '-vf', 'scale=600:-2', '-threads', '1', str(dest/f'{cam}.jpg')], check=True)
@@ -88,6 +95,18 @@ def build(output, pilot, package, extra, variants=None):
                                 boxes[cam] = [x0-left, y0-top, x1-left, y1-top]
                     people.append({**estimate, 'boxes': boxes, 'motion': actor.get('motion_profile', actor['motion_state'])})
                 data['frames'].append(people)
+            prediction_path = file.parent/'yolo.json'
+            if native and prediction_path.is_file():
+                yolo = json.loads(prediction_path.read_text())
+                if yolo['provenance']['input_sha256'] != frame_fingerprint(meta) or set(yolo['frames']) != set(CAMERAS):
+                    raise ValueError(f'{prediction_path}: Vorhersagen passen nicht zur Episode')
+                yolo['tracks'] = {}
+                for cam, detections in yolo['frames'].items():
+                    if len(detections) != len(rows):
+                        raise ValueError(f'{prediction_path}: falsche Frameanzahl für {cam}')
+                    tracker = Tracker(high=.15, low=.10, min_hits=2, max_lost=4)
+                    yolo['tracks'][cam] = [tracker.step(i, boxes) for i, boxes in enumerate(detections)]
+                data['yolo'] = yolo
             (dest/'pipeline.json').write_text(json.dumps(data, separators=(',', ':')))
             scenes.append({'id': key, 'title': title, 'seed': seed, 'hasScores': bool(data['scores']),
                            'seconds': meta['config']['frames']/meta['config']['fps'], 'people': len(meta['config']['actors']),

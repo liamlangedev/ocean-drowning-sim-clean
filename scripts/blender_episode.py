@@ -13,7 +13,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from ocean_sim.config import digest, dump, load
-from ocean_sim.physics import Actor, Ocean, cameras, in_image, project, roi_points
+from ocean_sim.physics import Actor, Ocean, cameras, cropped_camera, in_image, project, roi_points, water_render_box
 
 
 def material(name, color, roughness=.55, specular=.3):
@@ -358,8 +358,10 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--engine', choices=['cycles','eevee'], default='cycles')
     parser.add_argument('--samples', type=int, default=4)
-    parser.add_argument('--still', help='Nur Vorschau: KAMERA[@FRAME] als PNG rendern (Labels unvollständig)')
-    parser.add_argument('--closeup', help='Präsentation: KAMERA:x0,y0,x1,y1:FAKTOR rendert nur diesen Bildausschnitt aller Frames in FAKTOR-facher Auflösung')
+    output_mode = parser.add_mutually_exclusive_group()
+    output_mode.add_argument('--still', help='Nur Vorschau: KAMERA[@FRAME] als PNG rendern (Labels unvollständig)')
+    output_mode.add_argument('--closeup', help='Präsentation: KAMERA:x0,y0,x1,y1:FAKTOR rendert nur diesen Bildausschnitt aller Frames in FAKTOR-facher Auflösung')
+    output_mode.add_argument('--water-frames', action='store_true', help='Nur Wasserband rendern, mit angepasster Kalibrierung')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     cfg = load(args.config)
     out = args.output
@@ -455,6 +457,10 @@ def main():
         projection[name] = {'max_error_px': error, 'roi_inside': all(in_image(data,p) for p in uv[:8]),
                             'roi_inside_water_band': all(x0<=x<x1 and y0<=y<y1 for x,y in uv[:8]),
                             'head_diameter_px_center': .21*data['intrinsics'][0][0]/Vector(data['center']).length}
+    if args.water_frames:
+        views = {name: cropped_camera(camera, water_render_box(camera)) for name, camera in views.items()}
+        for name, camera in views.items():
+            projection[name]['roi_inside_water_band'] = all(in_image(camera, project(camera, p)) for p in roi_points(cfg))
     if not all(r['roi_inside'] and r['roi_inside_water_band'] and r['max_error_px'] < .025 for r in projection.values()):
         raise ValueError(f'ROI/Projektionsprüfung fehlgeschlagen: {projection}')
     ocean = Ocean(cfg)
@@ -475,6 +481,8 @@ def main():
     if args.still:
         name, _, index = args.still.partition('@')
         views, frames = {name: views[name]}, [int(index or 0)]
+    if args.water_frames:
+        scene.render.use_border = scene.render.use_crop_to_border = True
     if args.closeup:
         # Same scene and labels; only the pixel region is re-sampled more densely (render border + crop).
         name, box, factor = args.closeup.split(':')
@@ -546,6 +554,10 @@ def main():
                 for track, (_, _, _, parts) in zip(tracks, rigs):
                     track['views'][name] = visibility(scene, data, parts, ocean, t, deps)
                 scene.camera = objects[name]
+                if args.water_frames:
+                    x0, y0, x1, y1 = data['render_box_xyxy_px']
+                    scene.render.border_min_x, scene.render.border_max_x = x0/cfg['width'], x1/cfg['width']
+                    scene.render.border_min_y, scene.render.border_max_y = 1-y1/cfg['height'], 1-y0/cfg['height']
                 scene.render.filepath = str(out/'frames'/name/f'{frame:06d}.png')
                 bpy.ops.render.render(write_still=True)
             stream.write(json.dumps({'frame':frame,'timestamp_s':t,'wave_regime':ocean.regime(t),'actors':tracks}, allow_nan=False)+'\n')

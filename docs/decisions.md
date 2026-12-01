@@ -73,6 +73,12 @@ Auf Nutzerwunsch besteht die Vorführung aus den Strandsimulationen, den synchro
 
 Acht zusätzliche Raster-Vorschauen variieren die Besetzung und Bewegungsprofile unabhängig von den vier Klassen des Pilotmodells. YOLOX-S liefert Personenboxen auf den zugeschnittenen Kamerabildern. Der Tracker verarbeitet diese Boxen pro Kamera. Die Positionsschätzung verwendet weiterhin kalibrierte Kameras und Simulatorboxen mit bekannten IDs. Die Modellkarte des [OpenCV Model Zoo](https://huggingface.co/opencv/object_detection_yolox/tree/78c368f74ce73ee28fc7a1be418a598c71b58b52) führt die ONNX-Dateien unter Apache 2.0. Der Inferenzcode prüft vor dem Laden deren SHA-256-Wert.
 
+## Wasserband als Frame-Quelle (2026-12-01)
+
+Das optionale Medienprofil `water-frames` rendert den zugeschnittenen Sensorbereich direkt und speichert verlustfreie PNGs statt Clean-, Degraded- und Overlay-MP4. Kamera-Hauptpunkt und Annotationen werden in das Ausschnittskoordinatensystem verschoben; die Pixelgröße einer Person bleibt gleich. Der Altpfad und dessen Abnahmetests bleiben unverändert verfügbar. Preview-Szenen sind der schnelle Standard von `build_variants.py`, Cycles bleibt ein bewusster Renderauftrag.
+
+Lokaler Vergleich `outputs/frame-smoke-v1/` bei 640×360 nominal, zwei Zeitpunkten, drei Kameras, Cycles 1 Sample: **22,108 s** (640×202-Wasserband, 6 PNGs) gegenüber **59,642 s** (Vollbild plus historischer Videoexport), reproduzierte 24 Boxen mit weniger als 1e-10 px Abweichung nach Koordinatenversatz. Das ist eine Kleinmessung der kombinierten Render-/Exportzeit, kein allgemeiner Durchsatzvorteil. Die PNGs benötigen mehr Speicher als H.264; ein kompaktes Frameformat braucht einen separaten Vergleich der Detektions- und Trainingsqualität. Kein neues Training oder Benchmark-Split geändert.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

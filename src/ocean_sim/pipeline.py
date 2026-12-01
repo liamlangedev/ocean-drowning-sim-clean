@@ -24,8 +24,11 @@ def main():
     cfg=load(a.config)
     if a.stage=='demo':
         cfg['frames']=a.frames
-        render(cfg,a.output,blender=a.blender,engine=a.engine,samples=a.samples)
+        render(cfg,a.output,blender=a.blender,engine=a.engine,samples=a.samples,media_profile=a.media_profile)
         meta=check_episode(a.output,decode=True)
+        if a.media_profile == 'water-frames':
+            print(f"Demo bereit: {a.output/'frames'}; MP4 optional via ocean_sim.episode replay")
+            return
         from PIL import Image
         import subprocess
         stream=meta['videos']['C-M']['clean']['path']
@@ -41,7 +44,7 @@ def main():
         p.error('Der Pilot für Video/Teachable Machine benötigt mindestens 16 Frames')
     dataset=a.output/'dataset'
     build(dataset,cfg,count=a.count,seed_start=a.seed_start,frames=a.frames,small=a.small,
-          blender=a.blender,engine=a.engine,samples=a.samples,shard=0,shards=1)
+          blender=a.blender,engine=a.engine,samples=a.samples,shard=0,shards=1,media_profile=a.media_profile)
     open_manifest(dataset,check=True)
     dump(a.output/'baselines.json',baselines(ClipSource(dataset)))
     package=a.output/'teachable-machine'

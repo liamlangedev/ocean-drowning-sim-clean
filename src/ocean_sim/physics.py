@@ -155,6 +155,27 @@ def cameras(cfg):
     return out
 
 
+def water_render_box(camera):
+    """Pixel-aligned band used by native PNGs and optional YUV420 replay."""
+    w, h = camera['size']
+    x0, y0, x1, y1 = camera.get('water_band_xyxy_px', [0, 0, w, h])
+    x0, y0 = x0 + x0 % 2, y0 + y0 % 2
+    x1, y1 = x1 - x1 % 2, y1 - y1 % 2
+    if x1 <= x0 or y1 <= y0:
+        raise ValueError('Wasserband ist zu klein zum Rendern')
+    return x0, y0, x1, y1
+
+
+def cropped_camera(camera, box):
+    x0, y0, x1, y1 = box
+    intrinsics = [list(row) for row in camera['intrinsics']]
+    intrinsics[0][2] -= x0
+    intrinsics[1][2] -= y0
+    w, h = x1-x0, y1-y0
+    return {**camera, 'size': [w, h], 'intrinsics': intrinsics,
+            'water_band_xyxy_px': [0, 0, w, h], 'render_box_xyxy_px': list(box)}
+
+
 def project(camera, point):
     v = sub(point, camera["center"])
     z = dot(v, camera["forward"])

@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Offen sind die visuelle Pilotfreigabe und der manuelle Trainingsversuch.
+**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad ist im lokalen Kleinversuch verifiziert; offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch und der Durchsatz eines größeren Laufs.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -121,8 +121,14 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - Abnahme: Automatischer Leakage-Test bestaetigt, dass keine Episode oder benachbarten Frames in mehreren Splits liegen; Holdout-Bedingungen dokumentiert.
 - Nachweis: `test_splits_reject_duplicate_seed`, Pilotmanifest 2 Train/2 Val/4 Test; v1-Holdout ab 0.5 m Wellenamplitude ausschließlich im Test.
 
+### 3.4a Frame-Export ohne Videopflicht
+- Status: `[x]`
+- Abnahme: natives Wasserband mit validierter Kalibrierung und Labels, YOLO direkt auf Frames, Replay separat, Resume ohne erneutes Rendern.
+- Nachweis: `outputs/frame-smoke-v1/`: 6 Cycles-PNGs (640×202), 24 mit Vollbild abgeglichene Boxen, YOLO-JSON und Replay-Proxy mit 2 Frames. Vergleich 22,108 s gegen 59,642 s für alten Vollbild-/Videoexport. 36 Unit-/Integrations-Tests (inkl. Frame-Pilot, Sensorvariante, Hash-Prüfung und Teachable-Export) bestanden. Kein Skalierungstest; 3.4 bleibt offen.
+
 ### 3.4 Datensatz skalieren
 - Status: `[-]`
+- Optimierung parallel zum Pilot auf Nutzerwunsch: Wasserband direkt rendern, Frames und Labels als Primärdaten, MP4 nur für Replay, Wiederverwendung fertiger Episoden.
 - Aufgabe: Erst nach Pilotfreigabe kontrolliert mehr Szenen generieren; Colab-Sharding und Resume unterstuetzen.
 - Abnahme: Unterbrochene Generierung kann fortgesetzt werden; Manifest erkennt Duplikate/Fehler; Speicherkosten und Runtime gemessen.
 - Nachweis: Zwei Shards mit Resume im Test; erster Blender-Pilot: 2,463,156 Bytes und 340.4 s aufsummierte Render-/Packzeit. Skalierung über acht Episoden erst nach Freigabe des überarbeiteten Pilots.
@@ -378,6 +384,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-01 | Auf Nutzerwunsch Demo auf Simulationen aus drei festen Kameras und das Teachable-Machine-Bildprojekt begrenzt. | `scripts/build_station.py`, 27 abspielbare Perspektiven und 96 Trainingsbilder. |
 
 | 2026-12-01 | Acht zusätzliche Besetzungen mit ein bis acht Personen. YOLOX-S auf allen 51 Kameraclips ausgewertet. | 160 Treffer auf 2.350 Blender-Referenzboxen und 64 auf 2.427 Raster-Referenzboxen bei IoU ≥ 0,5 und Score ≥ 0,10. `outputs/station/catalog.json`, Kaggle `seewacht-yolox-variants` v1. |
+
+| 2026-12-01 | Wasserband direkt gerendert und Modelle von MP4-Verarbeitung entkoppelt. | `outputs/frame-smoke-v1/`, `test_water_frame_pipeline`, `test_crop_preserves_ray_geometry`. |
 
 ## Regeln zum Abhaken
 

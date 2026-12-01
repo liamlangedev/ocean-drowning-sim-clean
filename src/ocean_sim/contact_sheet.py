@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw
 
-from .episode import artifact
+from .episode import artifact, frame_path, labels_at, overlay
 
 
 def frame(video, index, destination):
@@ -27,15 +27,20 @@ def sheet(dataset, output, camera='C-M', width=640):
             meta = json.loads(meta_path.read_text(encoding='utf-8'))
             middle = meta['config']['frames'] // 2
             row = []
-            for kind in ('clean', 'overlay'):
-                video = artifact(meta_path.parent, meta['videos'][camera][kind]['path'])
-                image = frame(video, middle, Path(tmp)/f"{entry['episode_id']}-{kind}.png")
-                row.append(image.resize((width, round(image.height*width/image.width)), Image.Resampling.LANCZOS))
+            if meta.get('media_profile') == 'water-frames':
+                with Image.open(artifact(meta_path.parent, frame_path(camera, middle))) as image:
+                    clean = image.convert('RGB')
+                row = [clean, overlay(clean, labels_at(meta_path.parent, meta)[middle], camera)]
+            else:
+                for kind in ('clean', 'overlay'):
+                    video = artifact(meta_path.parent, meta['videos'][camera][kind]['path'])
+                    row.append(frame(video, middle, Path(tmp)/f"{entry['episode_id']}-{kind}.png"))
+            row = [image.resize((width, round(image.height*width/image.width)), Image.Resampling.LANCZOS) for image in row]
             caption = (f"{entry['episode_id']} | {entry['split']} | {entry['condition']} | "
                        f"Welle {meta['config']['wave']['amplitude']:.2f} m | Licht {meta['config']['light']['energy']:.1f} | "
                        f"Frame {middle} | {camera} | {meta['engine']}")
             tiles.append((row, caption))
-    tile_h = tiles[0][0][0].height
+    tile_h = max(row[0].height for row, _ in tiles)
     pad = 22
     canvas = Image.new('RGB', (2*width + 6, len(tiles)*(tile_h + pad)), '#101218')
     draw = ImageDraw.Draw(canvas)

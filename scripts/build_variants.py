@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--engine', choices=['preview','cycles'], default='preview')
     parser.add_argument('--blender', default='blender')
+    parser.add_argument('--media-profile', choices=['water-frames','video'], default='water-frames')
     args = parser.parse_args()
     classes = {profile: label for label, profiles in MOTIONS.items() for profile in profiles}
     for i, profiles in enumerate(SCENES.values()):
@@ -31,7 +32,7 @@ def main():
         cfg['wave']['amplitude'] = (.04,.12,.24,.08,.33,.21,.52,.16)[i]
         if args.engine == 'preview':
             cfg.update(width=640, height=360)
-        render(cfg, args.output/f'variant-{i+1:02}', engine=args.engine, blender=args.blender, samples=8)
+        render(cfg, args.output/f'variant-{i+1:02}', engine=args.engine, blender=args.blender, samples=8, media_profile=args.media_profile)
 
 
 if __name__ == '__main__':

@@ -15,6 +15,7 @@ import time
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .config import CAMERAS, digest, dump, load, validate
+from .physics import cameras, cropped_camera, water_render_box
 
 SCRIPT = Path(__file__).resolve().parents[2]/'scripts/blender_episode.py'
 PALETTE = {'swimming':'#61dafb', 'treading_safe':'#91f581', 'active_drowning':'#ffad50', 'passive_drowning':'#ef87eb'}
@@ -77,17 +78,31 @@ def check_episode(root, decode=False):
         for k in ('simulator','asset_version','engine','blender'):
             if not isinstance(meta[k], str) or not meta[k]:
                 raise ValueError(f'{k} fehlt')
-        for key in ('cameras','projection','videos'):
+        profile = meta.get('media_profile', 'video')
+        if profile not in ('video', 'water-frames'):
+            raise ValueError('Unbekanntes Medienprofil')
+        frame_only = profile == 'water-frames'
+        if frame_only and (meta['videos'] or sha256(artifact(root, meta['labels'])) != meta['labels_sha256']):
+            raise ValueError('Das Frameprofil enthält Videos oder der Label-Hash stimmt nicht')
+        for key in ('cameras', 'projection', 'images' if frame_only else 'videos'):
             if set(meta[key]) != set(CAMERAS):
                 raise ValueError(f'{key}: Dreikamera-Cluster erforderlich')
+        nominal = cameras(cfg) if frame_only else None
         w,h,n,fps = (cfg[k] for k in ('width','height','frames','fps'))
         for name in CAMERAS:
             cam = meta['cameras'][name]
-            if cam['size'] != [w,h] or cam['fps'] != fps or cam['shutter'] != 'global_instantaneous':
+            ww, hh = w, h
+            if frame_only:
+                expected = cropped_camera(nominal[name], water_render_box(nominal[name]))
+                if (cam.get('render_box_xyxy_px') != expected['render_box_xyxy_px'] or
+                        cam.get('water_band_xyxy_px') != expected['water_band_xyxy_px']):
+                    raise ValueError(f'{name}: Wasserband stimmt nicht')
+                ww, hh = expected['size']
+            if cam['size'] != [ww,hh] or cam['fps'] != fps or cam['shutter'] != 'global_instantaneous':
                 raise ValueError(f'{name}: fehlerhafte Kalibrierung oder Synchronität')
-            band = cam.get('water_band_xyxy_px',[0,0,w,h])
+            band = cam.get('water_band_xyxy_px',[0,0,ww,hh])
             vector(band,4,'water_band_xyxy_px')
-            if not (0<=band[0]<band[2]<=w and 0<=band[1]<band[3]<=h):
+            if not (0<=band[0]<band[2]<=ww and 0<=band[1]<band[3]<=hh):
                 raise ValueError(f'{name}: Wasserband liegt außerhalb des Bilds')
             for field in ('center','forward','right','up'):
                 vector(cam[field],3,field)
@@ -96,6 +111,23 @@ def check_episode(root, decode=False):
                 raise ValueError('Intrinsische Matrix muss 3x3 sein')
             for row in cam['intrinsics']:
                 vector(row,3,'intrinsics')
+            if frame_only:
+                for actual, reference in zip(cam['intrinsics'], expected['intrinsics'], strict=True):
+                    if not all(math.isclose(a,b,rel_tol=1e-9,abs_tol=1e-9) for a,b in zip(actual,reference,strict=True)):
+                        raise ValueError(f'{name}: Ausschnitt-Intrinsik stimmt nicht')
+                hashes = meta['images'][name]['sha256']
+                if not isinstance(hashes, list) or len(hashes) != n:
+                    raise ValueError(f'{name}: falsche Anzahl Bild-Hashes')
+                for i, expected_hash in enumerate(hashes):
+                    path = artifact(root, frame_path(name, i))
+                    if sha256(path) != expected_hash:
+                        raise ValueError(f'{path}: Datei-Hash weicht ab')
+                    with Image.open(path) as image:
+                        if image.size != (ww, hh) or image.format != 'PNG' or image.mode not in ('RGB', 'RGBA'):
+                            raise ValueError(f'{path}: falsches Bildformat oder Bildmaß')
+                        if decode:
+                            image.load()
+                continue
             video = meta['videos'][name]
             for key in ('clean','degraded','overlay'):
                 item = video[key]
@@ -128,7 +160,7 @@ def check_episode(root, decode=False):
                     raise ValueError(f'Frame {i}: Zustandsformat')
                 if set(a['views']) != set(CAMERAS):
                     raise ValueError(f'Frame {i}: unvollständige Ansichten')
-                for view in a['views'].values():
+                for camera, view in a['views'].items():
                     box = view['bbox_xyxy_px']
                     state = view['visibility']
                     if type(view['visible']) is not bool or (box is not None) != view['visible'] or (state == 'visible') != view['visible']:
@@ -141,17 +173,35 @@ def check_episode(root, decode=False):
                     if box is not None:
                         vector(box,4,'bbox_xyxy_px')
                         x0,y0,x1,y1 = box
-                        if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
+                        box_w, box_h = meta['cameras'][camera]['size']
+                        if not (0 <= x0 < x1 <= box_w and 0 <= y0 < y1 <= box_h):
                             raise ValueError(f'Frame {i}: Box außerhalb des Bilds')
         return meta
     except (KeyError, TypeError, AttributeError, IndexError) as exc:
         raise ValueError(f'{root}: unvollständige oder ungültige Metadaten: {exc}') from exc
 
 
+def frame_path(camera, index):
+    return f'frames/{camera}/{index:06d}.png'
+
+
+def frame_fingerprint(meta):
+    """Identity of the native images and their calibration/labels."""
+    return digest({key: meta[key] for key in ('images','labels_sha256','config_sha256','cameras')})
+
+
+def sensor_seed(cfg, camera, index):
+    return cfg['seed']*1000003 + CAMERAS.index(camera)*10007 + index
+
+
+def sensor_size(w, h, scale):
+    return tuple(max(2, round(s*scale/2)*2) for s in (w, h))
+
+
 def sensor_image(image, cfg, seed):
     w,h = image.size
     sensor = cfg['sensor']
-    size = (max(2,round(w*sensor['scale']/2)*2),max(2,round(h*sensor['scale']/2)*2))
+    size = sensor_size(w, h, sensor['scale'])
     image = ImageEnhance.Contrast(image.resize(size,Image.Resampling.LANCZOS)).enhance(sensor['contrast'])
     if sensor['blur']:
         image = image.filter(ImageFilter.GaussianBlur(sensor['blur']))
@@ -191,13 +241,17 @@ def encode(frames, output, fps, crf):
                     '-crf',str(crf),'-movflags','+faststart',str(output)], check=True)
 
 
-def render(config, destination, *, blender='blender', engine='cycles', samples=4, keep_frames=False):
+def render(config, destination, *, blender='blender', engine='cycles', samples=4, keep_frames=False, media_profile='video'):
     cfg = load(config) if not isinstance(config, dict) else validate(config)
+    if media_profile not in ('video', 'water-frames'):
+        raise ValueError('Unbekanntes Medienprofil')
+    water_only = media_profile == 'water-frames'
     destination = Path(destination).resolve()
     if destination.exists():
         meta = check_episode(destination)
         expected_engine = {'cycles':'CYCLES','eevee':'BLENDER_EEVEE','preview':'RASTER_PREVIEW'}[engine]
-        if meta['config_sha256'] != digest(cfg) or meta['engine'] != expected_engine or meta['samples'] != (1 if engine == 'preview' else samples):
+        if (meta['config_sha256'] != digest(cfg) or meta['engine'] != expected_engine or
+                meta['samples'] != (1 if engine == 'preview' else samples) or meta.get('media_profile', 'video') != media_profile):
             raise ValueError(f'{destination}: bereits vorhanden, aber andere Parameter')
         return meta, False
     if samples < 1:
@@ -211,18 +265,27 @@ def render(config, destination, *, blender='blender', engine='cycles', samples=4
         log = destination.parent/(destination.name+'.render.log')
         if engine == 'preview':
             from .preview import render_preview
-            render_preview(cfg,root)
+            render_preview(cfg,root,water_only=water_only)
         else:
             with log.open('w',encoding='utf-8') as stream:
                 try:
                     subprocess.run([blender,'-b','--factory-startup','--python-exit-code','1','-t',os.environ.get('OCEAN_BLENDER_THREADS','0'),'--python',str(SCRIPT),
-                                    '--',str(root/'config.json'),str(root),'--engine',engine,'--samples',str(samples)],
+                                    '--',str(root/'config.json'),str(root),'--engine',engine,'--samples',str(samples),
+                                    *(['--water-frames'] if water_only else [])],
                                    stdout=stream,stderr=subprocess.STDOUT,check=True)
                 except (OSError,subprocess.CalledProcessError) as exc:
                     raise RuntimeError(f'Blender fehlgeschlagen, siehe {log}') from exc
         meta, rows = read_episode(root)
+        if water_only:
+            meta.update(media_profile=media_profile, labels_sha256=sha256(root/meta['labels']),
+                        images={cam: {'sha256': [sha256(root/frame_path(cam, i)) for i in range(cfg['frames'])]} for cam in CAMERAS},
+                        elapsed_seconds=round(time.perf_counter()-started,3))
+            dump(root/'episode.json',meta)
+            check_episode(root,decode=True)
+            root.rename(destination)
+            return meta, True
         (root/'videos').mkdir()
-        for i,camera in enumerate(CAMERAS):
+        for camera in CAMERAS:
             source = root/'frames'/camera
             variants = {key: root/key/camera for key in ('degraded','overlay')}
             for directory in variants.values():
@@ -231,7 +294,7 @@ def render(config, destination, *, blender='blender', engine='cycles', samples=4
                 file = f"{row['frame']:06d}.png"
                 with Image.open(source/file) as frame:
                     rgb = frame.convert('RGB')
-                low = sensor_image(rgb,cfg,cfg['seed']*1000003+i*10007+row['frame'])
+                low = sensor_image(rgb,cfg,sensor_seed(cfg,camera,row['frame']))
                 low.save(variants['degraded']/file)
                 overlay(rgb,row,camera).save(variants['overlay']/file)
             items = {}
@@ -253,6 +316,26 @@ def render(config, destination, *, blender='blender', engine='cycles', samples=4
     return meta, True
 
 
+def replay_video(root, camera, output, *, width=None, crf=23):
+    """Encode a clean replay only when it is requested; never use it as ML input."""
+    root, output = Path(root), Path(output)
+    if camera not in CAMERAS or (width is not None and (width < 2 or width % 2)) or not 0 <= crf <= 51:
+        raise ValueError('Ungültige Kamera, Replay-Breite oder CRF')
+    meta = json.loads((root/'episode.json').read_text(encoding='utf-8'))
+    if meta.get('media_profile') != 'water-frames':
+        raise ValueError('Replay-Kodierung erwartet eine Wasserband-Frameepisode')
+    source = root/frame_path(camera, 0)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        pending = Path(tmp)/'replay.mp4'
+        scale = ['-vf', f'scale={width}:-2'] if width is not None else []
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-threads','2','-framerate',str(meta['config']['fps']),
+                        '-i',str(source.with_name('%06d.png')),'-frames:v',str(meta['config']['frames']),*scale,
+                        '-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-preset','fast',
+                        '-crf',str(crf),'-movflags','+faststart',str(pending)], check=True)
+        pending.replace(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
@@ -263,10 +346,19 @@ def main():
     c = sub.add_parser('validate')
     c.add_argument('episode',type=Path)
     c.add_argument('--decode',action='store_true')
+    v = sub.add_parser('replay', help='Optionales MP4 aus einer Wasserband-Episode erstellen')
+    v.add_argument('episode', type=Path)
+    v.add_argument('--camera', choices=CAMERAS, default='C-M')
+    v.add_argument('--output', type=Path, required=True)
+    v.add_argument('--width', type=int, help='Optionale gerade Breite für einen kleineren Replay-Proxy')
     args = parser.parse_args()
     if args.command == 'render':
-        meta, created = render(args.config,args.output,blender=args.blender,engine=args.engine,samples=args.samples)
+        meta, created = render(args.config,args.output,blender=args.blender,engine=args.engine,samples=args.samples,media_profile=args.media_profile)
         print(f"{meta['episode_id']}: {'gerendert' if created else 'validiert (Resume)'}; {meta['elapsed_seconds']} s")
+    elif args.command == 'replay':
+        check_episode(args.episode)
+        replay_video(args.episode,args.camera,args.output,width=args.width)
+        print(args.output)
     else:
         meta = check_episode(args.episode, args.decode)
         print(f"{meta['episode_id']}: gültig; {meta['config']['frames']} Frames × 3 Kameras")
@@ -276,6 +368,8 @@ def render_args(parser):
     parser.add_argument('--blender',default='blender')
     parser.add_argument('--engine',choices=('cycles','eevee','preview'),default='cycles')
     parser.add_argument('--samples',type=int,default=4)
+    parser.add_argument('--media-profile', choices=('water-frames','video'), default='video',
+                        help='water-frames: Wasserband ohne MP4; video: historischer Vollbild-Pfad')
 
 
 if __name__ == '__main__':

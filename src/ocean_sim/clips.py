@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 
 from .config import LABELS
 from .dataset import open_manifest
-from .episode import read_episode
+from .episode import frame_path, read_episode, sensor_image, sensor_seed, sensor_size
 
 FEATURES = ('speed_xy_mean', 'speed_xy_sd', 'head_offset_mean', 'head_offset_sd',
             'pitch_abs_mean', 'pitch_sd', 'visible_ratio', 'head_submersion_ratio')
@@ -64,9 +64,14 @@ def crop(image, box, size):
 
 def water_crop_box(boxes, meta, camera, variant='clean', padding=2.3):
     """Crop inside the declared water band, retaining full-stream pixel coordinates."""
-    stream=meta['videos'][camera][variant]
-    sx,sy=stream.get('bbox_scale',(1,1))
-    w,h=stream['size']
+    if meta.get('media_profile') == 'water-frames':
+        source_w, source_h = meta['cameras'][camera]['size']
+        w,h = sensor_size(source_w, source_h, meta['config']['sensor']['scale']) if variant == 'degraded' else (source_w, source_h)
+        sx,sy = w/source_w, h/source_h
+    else:
+        stream=meta['videos'][camera][variant]
+        sx,sy=stream.get('bbox_scale',(1,1))
+        w,h=stream['size']
     x0,y0,x1,y1=meta['cameras'][camera].get('water_band_xyxy_px',[0,0,meta['config']['width'],meta['config']['height']])
     left,top,right,bottom=round(x0*sx),round(y0*sy),min(w,round(x1*sx)),min(h,round(y1*sy))
     shifted=[]
@@ -79,6 +84,22 @@ def water_crop_box(boxes, meta, camera, variant='clean', padding=2.3):
             shifted.append(clipped)
     box=crop_box(shifted,right-left,bottom-top,padding,min_size=max(8,round(18*sx)))
     return None if box is None else (left+box[0],top+box[1],left+box[2],top+box[3])
+
+
+def episode_image(path, meta, camera, index, variant='clean'):
+    if not 0 <= index < meta['config']['frames']:
+        raise IndexError(index)
+    if meta.get('media_profile') == 'water-frames':
+        if variant not in ('clean','degraded'):
+            raise ValueError(f'Unbekannte Trainingsvariante: {variant}')
+        with Image.open(path/frame_path(camera, index)) as file:
+            rgb = file.convert('RGB')
+        return sensor_image(rgb,meta['config'],sensor_seed(meta['config'],camera,index)) if variant == 'degraded' else rgb
+    video = meta['videos'][camera][variant]
+    w,h = video['size']
+    stride = w*h*3
+    data = decoded(path/video['path'],w,h,meta['config']['frames'])
+    return Image.frombytes('RGB',(w,h),data[index*stride:(index+1)*stride])
 
 
 class ClipSource:
@@ -101,14 +122,8 @@ class ClipSource:
                         yield Clip(eid,a['actor_id'],a['label'],e['condition'],split,camera,start,frames)
 
     def image(self, eid, name, variant, index):
-        _,path,meta,rows = self.records[eid]
-        if not 0 <= index < len(rows):
-            raise IndexError(index)
-        video = meta['videos'][name][variant]
-        w,h = video['size']
-        step = w*h*3
-        data = decoded(path/video['path'],w,h,len(rows))
-        return Image.frombytes('RGB',(w,h),data[index*step:(index+1)*step])
+        _,path,meta,_ = self.records[eid]
+        return episode_image(path,meta,name,index,variant)
 
     def tracks(self, clip):
         _,_,_,rows = self.records[clip.episode_id]

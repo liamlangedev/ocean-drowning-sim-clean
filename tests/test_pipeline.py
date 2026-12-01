@@ -14,7 +14,7 @@ from ocean_sim.clips import ClipSource, crop_box, flip_for, water_crop_box
 from ocean_sim.config import LABELS, load
 from ocean_sim.dashboard import Library, byte_range, server
 from ocean_sim.dataset import build, check_manifest, open_manifest
-from ocean_sim.episode import artifact, check_episode, render, sensor_image, sha256
+from ocean_sim.episode import artifact, check_episode, check_video, frame_path, render, replay_video, sensor_image, sha256
 from ocean_sim.evaluate import baselines
 from ocean_sim.teachable import evaluate, prepare
 
@@ -38,6 +38,21 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertEqual(low[1],158)
         self.assertLessEqual(low[2],640)
         self.assertEqual(box[2]-box[0],box[3]-box[1])
+
+    def test_crop_preserves_ray_geometry(self):
+        from ocean_sim.physics import cameras, cropped_camera, project, water_render_box
+        from ocean_sim.triangulate import ray
+        camera = cameras(load(ROOT/'configs/scene_defaults.json'))['C-M']
+        box = water_render_box(camera)
+        cropped = cropped_camera(camera, box)
+        self.assertEqual(cropped['size'], [1280, 402])
+        point = (1, -.8, .1)
+        u, v = project(camera, point)
+        uc, vc = project(cropped, point)
+        self.assertAlmostEqual(u-box[0], uc)
+        self.assertAlmostEqual(v-box[1], vc)
+        for a, b in zip(ray(camera, (u, v)), ray(cropped, (uc, vc))):
+            self.assertAlmostEqual(a, b)
 
     def test_sensor(self):
         cfg=load(ROOT/'configs/scene_defaults.json')
@@ -95,6 +110,34 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(meta['videos'],result['videos'])
         _,created=render(meta['config'],root,engine='preview',samples=1)
         self.assertFalse(created)
+
+    def test_water_frame_pipeline(self):
+        pilot=Path(self.temp.name)/'frames-only'
+        params={**self.kw,'shards':1,'media_profile':'water-frames'}
+        manifest=build(pilot,self.cfg,shard=0,**params)
+        self.assertEqual(self.manifest['splits'],manifest['splits'])
+        source=ClipSource(pilot)
+        clip=next(source.iter_clips('train'))
+        episode=pilot/'episodes'/clip.episode_id
+        meta=check_episode(episode,decode=True)
+        self.assertEqual(meta['videos'],{})
+        self.assertFalse(any(pilot.rglob('*.mp4')))
+        self.assertEqual(len(list(episode.glob('frames/*/*.png'))),48)
+        for variant in ('clean','degraded'):
+            images=source.images(clip,variant)
+            self.assertEqual([im.size for im in images],[(112,112)]*16)
+        _,created=render(meta['config'],episode,engine='preview',samples=1,media_profile='water-frames')
+        self.assertFalse(created)
+        package=Path(self.temp.name)/'tm-frames-only'
+        prepare(pilot,package,samples=2)
+        self.assertTrue((package/'TRAIN-ONLY.zip').is_file())
+        proxy=Path(self.temp.name)/'proxy.mp4'
+        replay_video(episode,'C-M',proxy,width=112)
+        check_video(proxy,112,38,meta['config']['fps'],16,decode=True)
+        with (episode/frame_path('C-M',0)).open('ab') as stream:
+            stream.write(b'tampered')
+        with self.assertRaisesRegex(ValueError,'Datei-Hash'):
+            check_episode(episode)
 
     def test_clips_and_metrics(self):
         c=next(self.source.iter_clips('train'))

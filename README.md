@@ -8,6 +8,25 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
 
+### Schneller Frame-Pfad ohne Videoexport
+
+Aus dem Projektverzeichnis, nach `uv sync --locked`:
+
+```bash
+# Schnelle Vorschau zum Ausprobieren; für einen Blender-Pilot --engine cycles --blender <Pfad> statt --engine preview --small.
+uv run --no-sync python -m ocean_sim.pipeline pilot --media-profile water-frames \
+  --engine preview --small --count 4 --frames 16 --output outputs/fast-pilot
+
+# Optional: YOLOX direkt auf den PNGs (OpenCV und Gewichte wie unten).
+uv run --no-sync python scripts/station_yolo.py --dataset outputs/fast-pilot/dataset /pfad/zum/modell.onnx
+
+# Nur für die Vorführung: 3 Replay-Streams pro Szene und interaktive Boxen.
+uv run --no-sync python scripts/build_station.py --pilot outputs/fast-pilot/dataset \
+  --teachable outputs/fast-pilot/teachable-machine --output outputs/fast-replay
+```
+
+Blender rendert das Wasserband direkt (1280×402 statt 1280×720 bei der Standardkonfiguration). PNGs, Labels und Kalibrierung bleiben die Quellen. Teachable Machine und ViViT lesen dieselben Frames; die degradierte **Bild**variante wird bei Bedarf erzeugt und hat keine H.264-Kompressionsstufe. Fertige Episoden und passende YOLO-Ergebnisse werden wiederverwendet. `episode replay` erzeugt alternativ ein einzelnes MP4, z. B. mit `--camera C-M --width 640 --output outputs/replay.mp4`. Der ältere Vollbildpfad (`--media-profile video`) bleibt für bestehende Datensätze, CI und das alte Debug-Dashboard verfügbar; für ein anderes Medienprofil einen neuen Ausgabeordner wählen.
+
 ### Zusätzliche Szenen und YOLOX
 
 Die acht zusätzlichen Szenen zeigen eine bis acht Personen und zehn Bewegungsprofile. `PYTHONPATH=src python scripts/build_variants.py --output outputs/demo-variants` erzeugt die Rastervorschauen. Für Cycles dieselbe Konfiguration mit `--engine cycles --blender <Blender-Pfad>` verwenden. Beim Stationsbau `--variants outputs/demo-variants` ergänzen.

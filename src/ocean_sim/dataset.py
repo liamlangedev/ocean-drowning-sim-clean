@@ -78,7 +78,7 @@ def open_manifest(root, check=False):
     return root,manifest
 
 
-def build(root, base, *, count, seed_start, frames, small, blender, engine, samples, shard, shards, scale=False):
+def build(root, base, *, count, seed_start, frames, small, blender, engine, samples, shard, shards, scale=False, media_profile='video'):
     if count < 4 or not 0 <= shard < shards or seed_start < 0 or seed_start+count > 2**32:
         raise ValueError('Mindestens 4 Episoden, gültige Seeds und 0 ≤ shard < shards nötig')
     if count > 8 and not scale:
@@ -95,7 +95,7 @@ def build(root, base, *, count, seed_start, frames, small, blender, engine, samp
             continue
         t0 = time.perf_counter()
         cfg = entry['config']
-        meta, created = render(cfg,path,blender=blender,engine=engine,samples=samples)
+        meta, created = render(cfg,path,blender=blender,engine=engine,samples=samples,media_profile=media_profile)
         sizes = sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
         timings.append({'episode_id':path.name, 'created':created, 'bytes':sizes,
                         'elapsed_seconds':round(time.perf_counter()-t0,3)})
@@ -152,7 +152,7 @@ def main():
                 p.error('Kein erfolgreicher ViViT-Smoke-Bericht')
         manifest = build(args.output,load(args.config),count=args.count,seed_start=args.seed_start,
                          frames=args.frames,small=args.small,blender=args.blender,engine=args.engine,samples=args.samples,
-                         shard=args.shard,shards=args.shards,scale=scale)
+                         shard=args.shard,shards=args.shards,scale=scale,media_profile=args.media_profile)
     print(json.dumps({'partial':manifest['partial'],'splits':manifest['splits'],'distribution':manifest['distribution']},indent=2))
 
 
