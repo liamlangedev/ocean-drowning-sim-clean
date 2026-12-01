@@ -329,7 +329,7 @@ def replay_video(root, camera, output, *, width=None, crf=23):
     with TemporaryDirectory(dir=output.parent) as tmp:
         pending = Path(tmp)/'replay.mp4'
         scale = ['-vf', f'scale={width}:-2'] if width is not None else []
-        subprocess.run(['ffmpeg','-nostdin','-v','error','-threads','2','-framerate',str(meta['config']['fps']),
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-threads','2','-framerate',str(meta['config']['fps']),
                         '-i',str(source.with_name('%06d.png')),'-frames:v',str(meta['config']['frames']),*scale,
                         '-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-preset','fast',
                         '-crf',str(crf),'-movflags','+faststart',str(pending)], check=True)

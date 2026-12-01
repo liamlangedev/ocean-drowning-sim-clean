@@ -1,13 +1,36 @@
 """One-command smoke/demo and reproducible pilot export, without training by default."""
 import argparse
+import json
 from pathlib import Path
 
 from .clips import ClipSource
 from .config import dump, load
 from .dataset import build, open_manifest
-from .episode import check_episode, render, render_args
+from .episode import check_episode, render, render_args, sha256
 from .evaluate import baselines
 from .teachable import prepare
+
+
+def build_pilot(output, cfg, *, count, seed_start, frames, small, blender, engine, samples, media_profile):
+    if frames < 16:
+        raise ValueError('Der Pilot für Video/Teachable Machine benötigt mindestens 16 Frames')
+    output = Path(output)
+    dataset = output/'dataset'
+    build(dataset,cfg,count=count,seed_start=seed_start,frames=frames,small=small,
+          blender=blender,engine=engine,samples=samples,shard=0,shards=1,media_profile=media_profile)
+    # Fresh frames are decoded during render; resumed frames are checked against their hashes.
+    open_manifest(dataset,check=media_profile == 'video')
+    package = output/'teachable-machine'
+    if package.exists():
+        prior = json.loads((package/'examples.json').read_text(encoding='utf-8'))
+        if prior['dataset_manifest_sha256'] != sha256(dataset/'manifest.json'):
+            raise ValueError('Teachable-Machine-Ordner stammt von einem anderen Datensatz; neuen Ausgabeordner nutzen')
+        print(f'Bestehender Teachable-Machine-Export bleibt erhalten: {package}')
+    else:
+        print(prepare(dataset,package))
+    dump(output/'baselines.json',baselines(ClipSource(dataset)))
+    print(f'Pilot bereit: {dataset}; Baselines: {output / "baselines.json"}')
+    return dataset, package
 
 
 def main():
@@ -42,23 +65,8 @@ def main():
         return
     if a.frames<16:
         p.error('Der Pilot für Video/Teachable Machine benötigt mindestens 16 Frames')
-    dataset=a.output/'dataset'
-    build(dataset,cfg,count=a.count,seed_start=a.seed_start,frames=a.frames,small=a.small,
-          blender=a.blender,engine=a.engine,samples=a.samples,shard=0,shards=1,media_profile=a.media_profile)
-    open_manifest(dataset,check=True)
-    dump(a.output/'baselines.json',baselines(ClipSource(dataset)))
-    package=a.output/'teachable-machine'
-    if package.exists():
-        # Do not overwrite user predictions from a previous manual Teachable Machine session.
-        import json
-        from .episode import sha256
-        prior=json.loads((package/'examples.json').read_text(encoding='utf-8'))
-        if prior['dataset_manifest_sha256']!=sha256(dataset/'manifest.json'):
-            raise ValueError('Teachable-Machine-Ordner stammt von einem anderen Datensatz; neuen Ausgabeordner nutzen')
-        print(f'Bestehender Teachable-Machine-Export bleibt erhalten: {package}')
-    else:
-        print(prepare(dataset,package))
-    print(f'Pilot bereit: {dataset}; Baselines: {a.output / "baselines.json"}')
+    build_pilot(a.output,cfg,count=a.count,seed_start=a.seed_start,frames=a.frames,small=a.small,
+                blender=a.blender,engine=a.engine,samples=a.samples,media_profile=a.media_profile)
 
 
 if __name__=='__main__':

@@ -8,6 +8,19 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
 
+### Vision-Pipeline mit einem Befehl
+
+```bash
+uv sync --locked
+uv pip install --python .venv/bin/python opencv-python-headless==4.12.0.88
+# YOLOX-S-Gewichte (Download unten) als outputs/models/yolox.onnx ablegen
+# oder beim Aufruf --weights /pfad/zum/modell.onnx übergeben.
+.venv/bin/python scripts/run_vision.py --output outputs/vision-demo --replay
+python3 -m http.server 8092 --bind 127.0.0.1 --directory outputs/vision-demo/replay
+```
+
+[Replay öffnen](http://127.0.0.1:8092). Standard: vier kleine, seed-feste Rastervorschauen, drei feste Kameras, Wasserband-PNGs mit Simulationslabels, YOLOX-S und Tracking je Kamera. `vision-report.json` enthält die Laufzeiten und einen Referenzvergleich, keinen Feldtest. Ohne `--replay` werden keine Videos erzeugt. Für die Blender-Variante `--engine cycles --blender <Pfad> --output <neuer Ordner>` wählen. Gleicher Aufruf mit gleichen Eingaben übernimmt fertige Frames, YOLO und Replay. Ein Replay mit geänderten Eingaben in einen neuen Ordner exportieren (`--replay-output`). Es wird kein Modell trainiert; der Teachable-Machine-Bildexport ist für den manuellen Zusatzversuch gedacht.
+
 ### Schneller Frame-Pfad ohne Videoexport
 
 Aus dem Projektverzeichnis, nach `uv sync --locked`:

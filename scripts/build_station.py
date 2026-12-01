@@ -11,7 +11,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
 from ocean_sim.episode import check_episode, frame_fingerprint, replay_video
-from ocean_sim.track import Tracker
+from station_tracks import track_and_compare
 from ocean_sim.physics import water_render_box
 from ocean_sim.triangulate import episode_map
 
@@ -20,12 +20,13 @@ TITLES = ['Ruhige See', 'Bewegte Oberfläche', 'Schwimmen bei wenig Wind', 'Hohe
 CAMERAS = ['C-L', 'C-M', 'C-R']
 
 
-def build(output, pilot, package, extra, variants=None):
+def build(output, pilot, package, extra, variants=None, *, provenance=None):
     if output.exists():
         raise FileExistsError(f'Bitte einen neuen Ausgabeordner wählen: {output}')
-    episodes = sorted((pilot/'episodes').glob('*/episode.json'))
-    if not episodes:
-        raise ValueError('Pilot enthält keine Episoden')
+    manifest = json.loads((pilot/'manifest.json').read_text())
+    episodes = [pilot/e['metadata'] for e in manifest['episodes']]
+    if not episodes or manifest.get('partial'):
+        raise ValueError('Die Station benötigt einen vollständigen Pilot')
     if extra:
         episodes.append(extra/'episode.json')
     variant_titles = {}
@@ -36,7 +37,7 @@ def build(output, pilot, package, extra, variants=None):
             episodes.append(file)
             variant_titles[file] = title
     scenes = []
-    manifest = json.loads((pilot/'manifest.json').read_text())
+    detection_counts = {}
     splits = {row['episode_id']: row['split'] for row in manifest['episodes']}
     tracks_path = pilot.parent/'tracks.json'
     tracks = json.loads(tracks_path.read_text()) if tracks_path.is_file() else {}
@@ -104,8 +105,11 @@ def build(output, pilot, package, extra, variants=None):
                 for cam, detections in yolo['frames'].items():
                     if len(detections) != len(rows):
                         raise ValueError(f'{prediction_path}: falsche Frameanzahl für {cam}')
-                    tracker = Tracker(high=.15, low=.10, min_hits=2, max_lost=4)
-                    yolo['tracks'][cam] = [tracker.step(i, boxes) for i, boxes in enumerate(detections)]
+                    states, counts = track_and_compare(data['frames'], detections, camera=cam,
+                                                       reference_box=lambda p, c: p['boxes'][c])
+                    yolo['tracks'][cam] = states
+                    group = 'preview' if meta['engine'] == 'RASTER_PREVIEW' else 'blender'
+                    detection_counts[group] = [a+b for a,b in zip(detection_counts.get(group, [0,0,0]), counts)]
                 data['yolo'] = yolo
             (dest/'pipeline.json').write_text(json.dumps(data, separators=(',', ':')))
             scenes.append({'id': key, 'title': title, 'seed': seed, 'hasScores': bool(data['scores']),
@@ -138,7 +142,10 @@ def build(output, pilot, package, extra, variants=None):
             report = json.loads(image_report.read_text())['reports']
             metrics.append({'name': 'DINOv2 mit trainiertem Bildkopf', 'unit': 'Einzelbilder',
                             **{s: report[s]['clip_metrics']['macro_f1'] for s in ('val', 'test')}})
-        (site/'catalog.json').write_text(json.dumps({'scenes': scenes, 'samples': samples, 'metrics': metrics}, ensure_ascii=False))
+        (site/'catalog.json').write_text(json.dumps({'scenes': scenes, 'samples': samples, 'metrics': metrics,
+                                                       'detection_counts': detection_counts}, ensure_ascii=False))
+        if provenance is not None:
+            (site/'vision-replay.json').write_text(json.dumps(provenance,ensure_ascii=False),encoding='utf-8')
         site.rename(output)
     print(f'{len(scenes)} Simulationen · {len(train)} Trainingsbilder · {output}')
 

@@ -79,6 +79,10 @@ Das optionale Medienprofil `water-frames` rendert den zugeschnittenen Sensorbere
 
 Lokaler Vergleich `outputs/frame-smoke-v1/` bei 640×360 nominal, zwei Zeitpunkten, drei Kameras, Cycles 1 Sample: **22,108 s** (640×202-Wasserband, 6 PNGs) gegenüber **59,642 s** (Vollbild plus historischer Videoexport), reproduzierte 24 Boxen mit weniger als 1e-10 px Abweichung nach Koordinatenversatz. Das ist eine Kleinmessung der kombinierten Render-/Exportzeit, kein allgemeiner Durchsatzvorteil. Die PNGs benötigen mehr Speicher als H.264; ein kompaktes Frameformat braucht einen separaten Vergleich der Detektions- und Trainingsqualität. Kein neues Training oder Benchmark-Split geändert.
 
+## Ein-Befehl-Visionlauf (2026-12-01)
+
+Auf Nutzerwunsch wird der reproduzierbare Durchlauf vor Detektor-Tuning priorisiert. Der kleine Raster-Pilot ist der Standard von `scripts/run_vision.py`. Hochwertiger Blender-Render ist explizit wählbar. YOLOX-S und Tracking arbeiten je Kamera; Kartenpositionen bleiben aus Simulatorboxen berechnet, solange Ansichten nicht auf Basis der Detektionen verknüpft werden. Das optionale Replay wird nur nach funktionierendem Pilot, Inferenz und Track-Export erstellt. Der Kurzbericht kennzeichnet Trefferzahlen als synthetischen Referenzvergleich. Ausgegebene Inferenz- und Track-Dateien ändern den Dataset-Hash nicht. Teachable Machine ist ein manueller Zusatzversuch, kein automatisches Training.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

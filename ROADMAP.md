@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad ist im lokalen Kleinversuch verifiziert; offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch und der Durchsatz eines größeren Laufs.
+**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch und der Durchsatz eines größeren Laufs.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -182,6 +182,11 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - Aufgabe: Replay-Ansicht mit Video, Annotationen, Track/Actor-Auswahl und Zeitreihen.
 - Abnahme: Labels, Modellscore und Simulator-Wahrheit sind visuell unterscheidbar; UI bezeichnet Scores nicht als echte Notfalldiagnose.
 - Nachweis: Lokaler Browser-Check auf `127.0.0.1:8077`: Video abspielbar; Wechsel auf degradierte Ansicht 112 px, vier Akteure, getrennter GT-/Score-Bereich und Hinweis „keine Notfalldiagnose“.
+
+### 5.3a Durchgängiger lokaler Vision-Lauf
+- Status: `[x]`
+- Priorität auf Nutzerwunsch: ein reproduzierbarer Durchlauf von Wasserband-Frames und Labels bis YOLOX, Tracking, Kurzbericht und optionalem Replay. Vorerst keine Optimierung der Trefferquote.
+- Nachweis: `python scripts/run_vision.py --output outputs/vision-demo --replay`, 4 Rasterepisoden × 16 Bilder × 3 Kameras; YOLOX- und Track-Daten sowie 12 Replay-Clips geprüft. Wiederholung übernimmt Frames, YOLOX und Replay; Manifest- und MP4-Hash identisch. 36 Tests bestanden.
 
 ### 5.3 Reproduzierbare Demo
 - Status: `[x]`
@@ -386,6 +391,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-01 | Acht zusätzliche Besetzungen mit ein bis acht Personen. YOLOX-S auf allen 51 Kameraclips ausgewertet. | 160 Treffer auf 2.350 Blender-Referenzboxen und 64 auf 2.427 Raster-Referenzboxen bei IoU ≥ 0,5 und Score ≥ 0,10. `outputs/station/catalog.json`, Kaggle `seewacht-yolox-variants` v1. |
 
 | 2026-12-01 | Wasserband direkt gerendert und Modelle von MP4-Verarbeitung entkoppelt. | `outputs/frame-smoke-v1/`, `test_water_frame_pipeline`, `test_crop_preserves_ray_geometry`. |
+
+| 2026-12-01 | Vision-Pipeline als Ein-Befehl-Lauf mit Kurzbericht und optionalem Replay. | `outputs/vision-demo/vision-report.json`, `outputs/vision-demo-resume.log`, 36 Tests. |
 
 ## Regeln zum Abhaken
 

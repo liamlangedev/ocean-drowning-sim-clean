@@ -96,7 +96,8 @@ def build(root, base, *, count, seed_start, frames, small, blender, engine, samp
         t0 = time.perf_counter()
         cfg = entry['config']
         meta, created = render(cfg,path,blender=blender,engine=engine,samples=samples,media_profile=media_profile)
-        sizes = sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
+        derived = {path/'yolo.json', path/'yolo-tracks.json'}
+        sizes = sum(p.stat().st_size for p in path.rglob('*') if p.is_file() and p not in derived)
         timings.append({'episode_id':path.name, 'created':created, 'bytes':sizes,
                         'elapsed_seconds':round(time.perf_counter()-t0,3)})
         published.append({k:v for k,v in entry.items() if k != 'config'} | {

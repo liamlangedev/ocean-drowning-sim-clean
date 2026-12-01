@@ -128,6 +128,13 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual([im.size for im in images],[(112,112)]*16)
         _,created=render(meta['config'],episode,engine='preview',samples=1,media_profile='water-frames')
         self.assertFalse(created)
+        # Inference/tracking sidecars must not change the dataset fingerprint on resume.
+        manifest_path = pilot/'manifest.json'
+        before = sha256(manifest_path)
+        (episode/'yolo.json').write_text('{}')
+        (episode/'yolo-tracks.json').write_text('{}')
+        build(pilot,self.cfg,shard=0,**params)
+        self.assertEqual(sha256(manifest_path),before)
         package=Path(self.temp.name)/'tm-frames-only'
         prepare(pilot,package,samples=2)
         self.assertTrue((package/'TRAIN-ONLY.zip').is_file())
