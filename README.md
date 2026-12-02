@@ -8,6 +8,21 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
 
+### Wache: eigenes Kameravideo sichten
+
+Die Wache verarbeitet eine lokale MP4 (H.264, ohne Rotationsmetadaten) ohne begleitende Labels. YOLOX erkennt Personen im angegebenen Wasserbereich. Die Konsole zeigt gespeicherte Kamera-Tracks und erklärt einen Spurverlust. **Ansehen** springt zur letzten Sichtung; **Gesehen** und **Verwerfen** werden lokal in `actions.json` protokolliert. Es gibt keine automatische Alarmierung und keinen Live-Feed.
+
+```bash
+# Vorhandener 8-s-Simulationsclip; YOLOX-S-Gewichte und OpenCV wie unten.
+.venv/bin/python scripts/watch_video.py analyze outputs/station/media/demo-long/C-M.mp4 \
+  --zone 0,0,1,1 --synthetic --missing-seconds 1 --output outputs/watch-replay --serve
+
+# Vorhandene Auswertung später erneut öffnen, ohne YOLO neu auszuführen:
+.venv/bin/python scripts/watch_video.py serve outputs/watch-replay
+```
+
+Im Browser [127.0.0.1:8093](http://127.0.0.1:8093/) öffnen. Der Wasserbereich ist `x0,y0,x1,y1`, normiert auf 0–1. `0,0,1,1` passt nur, wenn bereits das Wasserband vorliegt. Die Sekunde im Beispiel ist eine **Vorführ-Einstellung**, kein einsatzgeeigneter Schwellwert. Der Originalclip bleibt an seinem Pfad (keine Kopie); fehlende, veränderte oder nicht lesbare Quellen werden als technischer Fehler angezeigt. `analyze` benötigt jeweils einen neuen Ausgabeordner; für das Replay bleibt die Auswertung vorab berechnet.
+
 ### Vision-Pipeline mit einem Befehl
 
 ```bash

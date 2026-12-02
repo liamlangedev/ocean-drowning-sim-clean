@@ -83,6 +83,10 @@ Lokaler Vergleich `outputs/frame-smoke-v1/` bei 640×360 nominal, zwei Zeitpunkt
 
 Auf Nutzerwunsch wird der reproduzierbare Durchlauf vor Detektor-Tuning priorisiert. Der kleine Raster-Pilot ist der Standard von `scripts/run_vision.py`. Hochwertiger Blender-Render ist explizit wählbar. YOLOX-S und Tracking arbeiten je Kamera; Kartenpositionen bleiben aus Simulatorboxen berechnet, solange Ansichten nicht auf Basis der Detektionen verknüpft werden. Das optionale Replay wird nur nach funktionierendem Pilot, Inferenz und Track-Export erstellt. Der Kurzbericht kennzeichnet Trefferzahlen als synthetischen Referenzvergleich. Ausgegebene Inferenz- und Track-Dateien ändern den Dataset-Hash nicht. Teachable Machine ist ein manueller Zusatzversuch, kein automatisches Training.
 
+## Wache: lokale MP4-Sichtung (2026-12-02)
+
+Für den nächsten End-to-End-Schritt zunächst eine einzelne Turmkamera; Eingabe ist ausschließlich ein lokales MP4 und ein manuell gesetztes Wasserrechteck. `watch_video.py` verarbeitet ausgelesene Präsentationszeitstempel, YOLOX-S und den bestehenden Tracker. Nur eine zuvor bestätigte Spur, zuletzt innerhalb der Zone und abseits ihrer Ränder, kann einen Spurverlust-Hinweis auslösen. Normaler Dateischluss verlängert keine Spurverlust-Zeit. Ein Inferenz- oder Lesefehler stoppt die Auswertung und unterdrückt Hinweise aus dem unvollständigen Lauf. Die Konsole ist auf Loopback beschränkt; Entscheidungen bleiben im lokalen JSON-Protokoll. Keine Simulatorlabels, Mehrkamera-Karte, Alarmierung oder Feldtauglichkeitsaussage. RTSP und Mehrkamera-Zuordnung folgen separat.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

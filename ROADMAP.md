@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch und der Durchsatz eines größeren Laufs.
+**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  die lokale Wache verarbeitet jetzt auch eine einzelne MP4 ohne Simulatorlabels. Offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch, Live-Eingang und Feldtest.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -278,7 +278,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 ## Phase 9: Hinweissignal
 
 ### 9.1 Regelbasierte, erklärbare Hinweise
-- Status: `[ ]`
+- Status: `[-]`
+- Nutzerpriorität: zuerst eine vollständige lokale MP4-Kette mit erklärbarem Spurverlust-Hinweis, ohne Simulatorlabels oder Mehrkamera-Fusion. Einheitstests für Schwellwert, Wiedererfassung und Zonengrenze bestanden. Stillstand, Abdrift und Feldmetriken offen.
 - Aufgabe: Regeln pro Track: im Wasser verloren > T s, Stillstand bei großer Distanz, Abdrift aus der Badezone; jeder Hinweis trägt Grund und Dauer.
 - Abnahme: Unit-Tests je Regel; Auswertung auf Sim (Vorwarnzeit, Recall `passive_drowning`) und auf realem Drohnenmaterial ohne Notlagen (Fehlhinweise pro Stunde).
 - Nachweis:
@@ -293,6 +294,7 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 
 ### 10.1 Replay- und Live-Konsole
 - Status: `[-]`
+- Lokale MP4-Teilkette verifiziert: 64 Bilder einer Turmkamera ohne Simulationslabels verarbeitet; zwei YOLOX-Spurverlust-Hinweise bei 1 s Vorführschwelle. Browser: Hinweis springt zu 3,5 s, Thumbnail sichtbar, „Gesehen“ im lokalen Log. Kaputte MP4 zeigt Fehler ohne Hinweise. `outputs/watch-replay/review.json`, `tests/test_review.py`. Live und Real-Replay bleiben offen.
 - Teilergebnis für den verkleinerten Umfang ist die Replay-Demo mit neun Simulationen, drei festen Kameras und Trainingsbildern. Die Bildanalyse zeigt je Frame die Klassen und Sichtbarkeit aus der Simulation, die Position aus zwei oder drei Ansichten und verfügbare Modellvorhersagen. 27 Kameraclips mit 1280×402 px und 2.350 Boxen im Wasserband geprüft.
 - Aufgabe: Lokale Web-Konsole auf Basis von `dashboard.py`: Kamerabilder mit Boxen/IDs, Karte mit Badezone und Distanzringen, Personenliste nach Hinweisstufe, Buttons Quittieren / Einsatz / Fehlhinweis mit Log; sichtbare Ausfallmeldung.
 - Abnahme: HTTP-Tests für API und Log; Browser-Check mit Sim- und Real-Replay; Kennzeichnung „Assistenz, keine Diagnose“.
@@ -393,6 +395,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-01 | Wasserband direkt gerendert und Modelle von MP4-Verarbeitung entkoppelt. | `outputs/frame-smoke-v1/`, `test_water_frame_pipeline`, `test_crop_preserves_ray_geometry`. |
 
 | 2026-12-01 | Vision-Pipeline als Ein-Befehl-Lauf mit Kurzbericht und optionalem Replay. | `outputs/vision-demo/vision-report.json`, `outputs/vision-demo-resume.log`, 36 Tests. |
+
+| 2026-12-02 | Lokale MP4-Wache mit YOLOX, Spurverlust-Hinweisen, Zeitsprung und Entscheidungsprotokoll. | `scripts/watch_video.py`, `outputs/watch-replay/`, 41 Tests einschließlich kaputter Quelle und HTTP-Log. |
 
 ## Regeln zum Abhaken
 
