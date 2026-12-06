@@ -1,7 +1,105 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seewacht · Wache</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/review.css"><script src="/review.js" defer></script></head>
-<body><header><div><strong><b>≈</b> Seewacht</strong><span>WACHSTATION / 01</span><span class="mode" id="mode">MP4-Replay</span></div></header>
-<main><div class="heading"><div><p class="kicker">KAMERA 01 · AUFZEICHNUNG</p><h1>Kamera sichten</h1><p>Entscheidung bei der Wache. Hinweise zeigen verlorene Spuren, keine Notfalldiagnose.</p></div><span id="status" role="status">Lädt …</span></div>
-<p id="fault" role="alert" hidden></p><div class="workspace"><section class="card"><div class="cardhead"><h2>Kamerabild</h2><span id="source"></span></div><div class="screen"><video muted playsinline preload="metadata" aria-label="Kamera 01"></video><div id="overlay" aria-hidden="true"></div></div><div id="controls"><button id="play" type="button" aria-label="Abspielen">▶</button><label for="seek" class="sr">Position im Video</label><input type="range" id="seek" min="0" max="0" step="0.001" value="0"><output id="time">0,00 s</output></div><div class="foot"><label><input type="checkbox" id="zone"> Wasserbereich anzeigen</label><span id="ntracks">–</span></div></section>
-<section class="card"><div class="cardhead"><h2>Hinweise prüfen</h2><span id="count" class="mode">0 offen</span></div><p class="intro">Spurverlust kann auch durch Verdeckung oder einen Detektorfehler entstehen. <span id="threshold"></span></p><div id="events"></div></section></div>
-<section class="card journal"><div class="cardhead"><h2>Lokales Protokoll</h2><span>Gesehen / Verworfen</span></div><ul id="log"></ul></section><footer>Lokale Sichtung · keine automatische Alarmierung · kein Live-Feed</footer></main></body></html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1f22">
+  <meta name="description" content="Lokale Sichtung einer Kameraaufzeichnung mit Spurverlust-Hinweisen und Entscheidungsprotokoll.">
+  <title>Seewacht · Wache</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/tokens.css">
+  <link rel="stylesheet" href="/ui/base.css">
+  <link rel="stylesheet" href="/review.css">
+  <script src="/ui/ui.js" defer></script>
+  <script src="/review.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="app-header">
+    <div class="container app-header__inner">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true">≈</span>
+        Seewacht
+        <span class="brand__sub">Wachstation 01</span>
+      </a>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <a class="nav__link" href="/pipeline.html">Pipeline</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="container">
+    <div class="section">
+      <div class="section__head section__head--row">
+        <div>
+          <p class="eyebrow">Kamera 01 · Aufzeichnung</p>
+          <h1 class="title">Kamera sichten</h1>
+          <p class="lead">Entscheidung bei der Wache. Hinweise zeigen verlorene Spuren, keine Notfalldiagnose.</p>
+        </div>
+        <div class="cluster">
+          <span id="mode" class="badge">MP4-Replay</span>
+          <span id="status" class="badge" role="status">Lädt …</span>
+        </div>
+      </div>
+
+      <p id="fault" class="alert alert--danger" role="alert" hidden></p>
+
+      <div class="workspace">
+        <section class="card card--stage" aria-labelledby="kamerabild">
+          <div class="card__head">
+            <h2 id="kamerabild" class="card__title">Kamerabild</h2>
+            <span id="source" class="mono"></span>
+          </div>
+          <div class="stage stage--flush">
+            <video muted playsinline preload="metadata" aria-label="Kamera 01"></video>
+            <div id="overlay" class="stage__overlay" aria-hidden="true"></div>
+          </div>
+          <div id="controls" class="player">
+            <button id="play" class="btn btn--icon btn--stage" type="button" aria-label="Abspielen">▶</button>
+            <label for="seek" class="sr-only">Position im Video</label>
+            <input class="range range--stage" type="range" id="seek" min="0" max="0" step="0.001" value="0">
+            <output id="time" class="mono" for="seek">0,00 s</output>
+          </div>
+          <div class="card__foot player__foot">
+            <label class="check check--stage"><input type="checkbox" id="zone"> Wasserbereich anzeigen</label>
+            <span id="ntracks">–</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="hinweise">
+          <div class="card__head">
+            <h2 id="hinweise" class="card__title">Hinweise prüfen</h2>
+            <span id="count" class="badge badge--warn">0 offen</span>
+          </div>
+          <div class="card__body">
+            <p class="muted small">Spurverlust kann auch durch Verdeckung oder einen Detektorfehler entstehen. <span id="threshold"></span></p>
+            <div id="events" class="events"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card journal" aria-labelledby="protokoll">
+        <div class="card__head">
+          <h2 id="protokoll" class="card__title">Lokales Protokoll</h2>
+          <span class="muted small">Gesehen / Verworfen</span>
+        </div>
+        <div class="card__body">
+          <ul id="log" class="journal__list"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container app-footer__inner">
+      <p class="app-footer__note">
+        <span>Lokale Sichtung</span>
+        <span>Keine automatische Alarmierung</span>
+        <span>Kein Live-Feed</span>
+      </p>
+      <p>Assistenz, keine Diagnose</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -8,6 +8,27 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 Lokal aus den Pilot-Artefakten bauen: `python3 scripts/build_station.py --output outputs/strand-demo`. Der Standardbau enthält acht Episoden. `--long-episode <Episodenordner>` ergänzt den längeren Rundblick. Die Demo nutzt den 720p-Pilot und den Teachable-Export unter `outputs/hd/`. Die Projektumgebung und ffmpeg werden für den Bau benötigt. Die drei Videos zeigen das Wasserband bei 1280×402 px. Die Bildanalyse blendet die sichtbaren Personenboxen ein und berechnet Positionen aus den ursprünglichen Kamerakoordinaten. Die Pilotepisoden zeigen gespeicherte Bildscores aus `outputs/hd/tracks.json`.
 
+### Pipeline erklärt
+
+[docs/pipeline.html](docs/pipeline.html) erklärt die komplette Kette in drei Gruppen (Erzeugen, Messen, Entscheiden) und elf Stufen: Flussdiagramm, je ein Schema pro Stufe, Tabelle aller Artefakte, die drei Betriebsarten, die Grenzen und ein Glossar. Die Seite ist statisch und folgt dem gemeinsamen Designsystem.
+
+- Im Repository: `python3 -m http.server 8091 --bind 127.0.0.1` im Projektordner, dann [docs/pipeline.html](http://127.0.0.1:8091/docs/pipeline.html).
+- In der gebauten Stranddemo: `pipeline.html` im Demo-Ordner, verlinkt in der Kopfzeile unter **Pipeline**.
+- In der Wache und im Replay-Dashboard: `/pipeline.html` im jeweiligen lokalen Server.
+
+### Oberfläche
+
+Stranddemo, Wache und Replay-Dashboard nutzen dasselbe Designsystem unter `src/ocean_sim/ui`:
+
+| Datei | Inhalt |
+|---|---|
+| `tokens.css` | Farben, Typografie, Abstände, Radien, Schatten, Bewegung |
+| `base.css` | Reset, Layout, Komponenten (Karten, Buttons, Tabellen, Formulare, Medienbühne, Overlays) |
+| `ui.js` | DOM- und Format-Helfer, wird als klassisches Skript geladen |
+| `fonts/` | Inter Variable mit Lizenztext (SIL OFL 1.1) |
+
+Die Stylesheets der drei Oberflächen (`station.css`, `review.css`, `style.css`) enthalten nur Seitenlayout und keine Farbwerte. `tests/test_ui.py` prüft das.
+
 ### Wache: eigenes Kameravideo sichten
 
 Die Wache verarbeitet eine lokale MP4 (H.264, ohne Rotationsmetadaten) ohne begleitende Labels. YOLOX erkennt Personen im angegebenen Wasserbereich. Die Konsole zeigt gespeicherte Kamera-Tracks und erklärt einen Spurverlust. **Ansehen** springt zur letzten Sichtung; **Gesehen** und **Verwerfen** werden lokal in `actions.json` protokolliert. Es gibt keine automatische Alarmierung und keinen Live-Feed.

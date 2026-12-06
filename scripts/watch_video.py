@@ -20,6 +20,7 @@ from ocean_sim.config import dump
 from ocean_sim.dashboard import Handler
 from ocean_sim.review import Hints
 from ocean_sim.track import Tracker
+from ocean_sim.ui import asset, pipeline_page
 
 
 def probe(video):
@@ -187,6 +188,12 @@ class ReviewHandler(Handler):
                 names = {'/':('index.html','text/html'),'/review.js':('review.js','text/javascript'),'/review.css':('review.css','text/css')}
                 file,mime = names[path]
                 self.send_data((ROOT/'src/ocean_sim/review_web'/file).read_bytes(),head,mime+'; charset=utf-8')
+            elif path.startswith('/ui/'):
+                data,mime = asset(path.removeprefix('/ui/'))
+                self.send_data(data,head,mime)
+            elif path == '/pipeline.html':
+                data,mime = pipeline_page()
+                self.send_data(data,head,mime)
             else:
                 self.send_data({'error':'Nicht verfügbar'},head,status=404)
         except (BrokenPipeError,ConnectionResetError):

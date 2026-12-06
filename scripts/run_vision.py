@@ -71,6 +71,8 @@ def run(args, detector):
         replay_inputs = {'dataset':report['dataset_manifest_sha256'], 'settings':recipe,
                          'predictions':{e['id']:sha256(dataset/'episodes'/e['id']/'yolo.json') for e in episodes},
                          'frontend':{p.name:sha256(p) for p in sorted((ROOT/'src/ocean_sim/station_web').iterdir())},
+                         'ui':{str(p.relative_to(ROOT)):sha256(p) for p in sorted((ROOT/'src/ocean_sim/ui').rglob('*')) if p.is_file()},
+                         'pipeline_page':sha256(ROOT/'docs/pipeline.html'),
                          'code':{name:sha256(ROOT/name) for name in (
                              'scripts/build_station.py','scripts/station_tracks.py','src/ocean_sim/track.py')}}
         if replay.exists():

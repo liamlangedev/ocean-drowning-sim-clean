@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 from .config import CAMERAS
 from .episode import artifact, read_episode
+from .ui import asset, pipeline_page
 
 RANGE = re.compile(r'bytes=(\d*)-(\d*)\Z')
 
@@ -112,6 +113,12 @@ class Handler(BaseHTTPRequestHandler):
                 names={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
                 filename,mime=names[path]
                 self.send_data(files('ocean_sim').joinpath('web',filename).read_bytes(),head,mime+'; charset=utf-8')
+            elif path.startswith('/ui/'):
+                data,mime=asset(path.removeprefix('/ui/'))
+                self.send_data(data,head,mime)
+            elif path=='/pipeline.html':
+                data,mime=pipeline_page()
+                self.send_data(data,head,mime)
             elif path=='/api/episodes':
                 self.send_data({'episodes':list(self.library.episodes)},head)
             elif len(parts) in (4,6) and parts[:2]==['api','episodes']:

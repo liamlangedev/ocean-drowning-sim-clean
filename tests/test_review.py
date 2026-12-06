@@ -80,6 +80,11 @@ class ReviewIntegrationTests(unittest.TestCase):
                         return response.status,response.read()
 
                     self.assertEqual(request('/')[0],200)
+                    code, css = request('/ui/tokens.css')
+                    self.assertEqual((code,css[:2]),(200,b'/*'))
+                    self.assertEqual(request('/ui/../pyproject.toml')[0],404)
+                    code, page = request('/pipeline.html')
+                    self.assertEqual((code,b'ui/tokens.css' in page),(200,True))
                     code, chunk = request('/video',headers={'Range':'bytes=0-23'})
                     self.assertEqual((code,len(chunk)),(206,24))
                     code,jpeg = request('/snapshot/1')

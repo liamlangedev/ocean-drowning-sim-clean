@@ -1,6 +1,167 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#153d40"><title>Seewacht · Strandsimulationen</title><link rel="icon" href="data:,"><link rel="stylesheet" href="station.css"><script defer src="station.js"></script><script defer src="pipeline.js"></script></head>
-<body><header><div class="bar"><a class="brand" href="#simulationen"><b>≈</b> Seewacht</a><nav><a href="#simulationen">Simulationen</a><a href="#analyse">Bildanalyse</a><a href="#auswertung">Auswertung</a></nav></div></header>
-<main><p id="error" role="alert" hidden></p><section id="simulationen"><h1>Strandsimulationen</h1><div id="analyse" class="steps" aria-label="Analyseschritt"><button data-step="sim" aria-pressed="true">Simulation</button><button data-step="labels">Personenlabels</button><button data-step="yolo">YOLOX + Tracks</button><button data-step="map">Positionen</button><button data-step="model">Modellvorhersage</button></div><div class="viewer"><div><div class="screen"><video controls muted playsinline preload="metadata" aria-label="Ausgewählte Simulation"></video><div id="boxes" aria-hidden="true"></div></div><p id="media-error" hidden>Video konnte nicht geladen werden.</p></div><div class="control"><small id="meta"></small><h2 id="title">Simulation laden</h2><fieldset><legend>Turmkamera</legend><div id="views"></div></fieldset><p>Links und rechts bilden das Stereopaar. Die mittlere Kamera zeigt denselben Moment aus einer leicht erhöhten Perspektive.</p></div></div><section id="inspect" hidden><div class="label"><h2 id="step-title"></h2><output id="frame"></output></div><p id="step-desc"></p><label id="reference-toggle" hidden><input id="show-reference" type="checkbox"> Gelbe Simulationslabels einblenden</label><button id="view-all-scores" hidden>Alle vier Klassenwerte</button><input id="scrub" type="range" min="0" value="0" step="1" aria-label="Einzelbild wählen"><div id="readout"></div><canvas width="660" height="280" id="plot" aria-label="Positionen in der simulierten Wasserfläche" hidden></canvas></section><div class="label"><h2>Alle Simulationen</h2><span id="count"></span></div><div class="grid" id="library"></div></section>
-<section id="auswertung"><h2>Auswertung auf synthetischen Daten</h2><p>Macro-F1 gewichtet alle vier Klassen gleich. Die Pilotepisoden sind nach Seed in Training, Validierung und Test aufgeteilt.</p><div id="metrics"></div><h3>Zeitliches Videomodell</h3><p>ViViT verarbeitet 16 aufeinanderfolgende Bilder einer Person. Beim ersten synthetischen Pilot erreichte der eingefrorene Backbone auf Test einen Macro-F1 von 0,388. Nach dem Fine-Tuning des letzten Transformer-Blocks waren es 0,436. Diese Messung gehört zum früheren Pilotdatensatz.</p></section><details id="teachable"><summary>Zusatzversuch · Teachable Machine manuell trainieren</summary><p>Trainiere ein Bildmodell für die vier simulierten Bewegungszustände. Jedes Beispiel zeigt eine Person mit etwas Wasser drumherum, ausgeschnitten aus einem einzelnen Videobild.</p><div id="samples"></div><ol><li>Trainingsbilder herunterladen und das ZIP entpacken.</li><li>In Teachable Machine ein Standard-Bildprojekt anlegen. Für jeden der vier Ordner eine Klasse mit demselben Namen erstellen.</li><li>Die Bilder je Klasse hochladen und „Modell trainieren“ wählen.</li></ol><div class="actions"><a download href="Trainingsbilder.zip">Trainingsbilder herunterladen</a><a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener noreferrer">Teachable Machine öffnen ↗</a></div></details>
-<details><summary>Aufbau am Strand</summary><img src="coast.svg" alt="Drei feste Blickrichtungen vom Wachturm auf die Badezone"><p>Drei Kameras am Wachturm blicken auf denselben Badeabschnitt. Für einen Feldversuch Montage und Aufnahmebereich mit der Wache abstimmen, Kameras vermessen und synchronisieren. Die Bildschirme am lokalen Rechner zeigen die drei Perspektiven.</p></details><footer>Seewacht · Synthetische Szenen · Bildklassifikation für die Demo</footer></main></body></html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1f22">
+  <meta name="description" content="Synthetische Strandsimulationen aus drei festen Turmkameras mit Personenlabels, YOLOX-Erkennung, Positionen und Modellvorhersagen.">
+  <title>Seewacht · Strandsimulationen</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="ui/tokens.css">
+  <link rel="stylesheet" href="ui/base.css">
+  <link rel="stylesheet" href="station.css">
+  <script defer src="ui/ui.js"></script>
+  <script defer src="station.js"></script>
+  <script defer src="pipeline.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="app-header">
+    <div class="container app-header__inner">
+      <a class="brand" href="#simulationen">
+        <span class="brand__mark" aria-hidden="true">≈</span>
+        Seewacht
+        <span class="brand__sub">Stranddemo</span>
+      </a>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <a class="nav__link" href="#simulationen">Simulationen</a>
+        <a class="nav__link" href="#analyse">Bildanalyse</a>
+        <a class="nav__link" href="#auswertung">Auswertung</a>
+        <a class="nav__link" href="pipeline.html">Pipeline</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="container">
+    <p id="error" class="alert alert--danger" role="alert" hidden></p>
+
+    <section id="simulationen" class="section" aria-labelledby="simulationen-titel">
+      <div class="section__head">
+        <p class="eyebrow">Synthetische Daten · drei feste Turmkameras</p>
+        <h1 id="simulationen-titel" class="title">Strandsimulationen</h1>
+        <p class="lead">Wähle eine Szene, eine Kamera und einen Analyseschritt. Boxen, Positionen und Modellscores stammen aus der Simulation, nicht aus Aufnahmen echter Personen.</p>
+      </div>
+
+      <ol id="analyse" class="steps" aria-label="Analyseschritt">
+        <li><button class="steps__btn" type="button" data-step="sim" aria-pressed="true">Simulation</button></li>
+        <li><button class="steps__btn" type="button" data-step="labels">Personenlabels</button></li>
+        <li><button class="steps__btn" type="button" data-step="yolo">YOLOX + Tracks</button></li>
+        <li><button class="steps__btn" type="button" data-step="map">Positionen</button></li>
+        <li><button class="steps__btn" type="button" data-step="model">Modellvorhersage</button></li>
+      </ol>
+
+      <div class="viewer card card--stage">
+        <div class="viewer__media">
+          <div class="stage">
+            <video controls muted playsinline preload="metadata" aria-label="Ausgewählte Simulation"></video>
+            <div id="boxes" class="stage__overlay" aria-hidden="true"></div>
+          </div>
+          <p id="media-error" class="alert alert--danger" hidden>Video konnte nicht geladen werden.</p>
+        </div>
+        <aside class="viewer__side" aria-label="Szene und Kamera">
+          <p id="meta" class="mono viewer__meta"></p>
+          <h2 id="title" class="viewer__title">Simulation laden</h2>
+          <fieldset>
+            <legend class="label viewer__legend">Turmkamera</legend>
+            <div id="views" class="segmented segmented--stage"></div>
+          </fieldset>
+          <p class="viewer__hint">Links und rechts bilden das Stereopaar. Die mittlere Kamera zeigt denselben Moment aus einer leicht erhöhten Perspektive.</p>
+        </aside>
+      </div>
+
+      <section id="inspect" class="card inspect" aria-labelledby="step-title" hidden>
+        <div class="card__head">
+          <div class="inspect__heading">
+            <h2 id="step-title" class="card__title"></h2>
+            <output id="frame" class="mono"></output>
+          </div>
+          <div class="cluster">
+            <label id="reference-toggle" class="check" hidden>
+              <input id="show-reference" type="checkbox"> Gelbe Simulationslabels einblenden
+            </label>
+            <button id="view-all-scores" class="btn btn--sm" type="button" hidden>Alle vier Klassenwerte</button>
+          </div>
+        </div>
+        <div class="card__body">
+          <p id="step-desc" class="muted small"></p>
+          <input id="scrub" class="range" type="range" min="0" value="0" step="1" aria-label="Einzelbild wählen">
+          <div id="readout" class="stack"></div>
+          <canvas width="660" height="280" id="plot" class="plot" role="img" aria-label="Positionen in der simulierten Wasserfläche" hidden></canvas>
+        </div>
+      </section>
+
+      <div class="section__head section__head--row library-head">
+        <div>
+          <h2>Alle Simulationen</h2>
+          <p class="muted small">Ein Klick lädt die Szene in die Ansicht oben und setzt die Kamera auf die Mitte.</p>
+        </div>
+        <span id="count" class="badge badge--brand"></span>
+      </div>
+      <div class="grid grid--3 library" id="library"></div>
+    </section>
+
+    <section id="auswertung" class="section" aria-labelledby="auswertung-titel">
+      <div class="section__head">
+        <p class="eyebrow">Messwerte</p>
+        <h2 id="auswertung-titel">Auswertung auf synthetischen Daten</h2>
+        <p class="lead">Macro-F1 gewichtet alle vier Klassen gleich. Die Pilotepisoden sind nach Seed in Training, Validierung und Test aufgeteilt.</p>
+      </div>
+      <div id="metrics" class="stack stack--lg"></div>
+      <article class="card">
+        <div class="card__head">
+          <h3 class="card__title">Zeitliches Videomodell</h3>
+          <span class="badge badge--warn">Früherer Pilot</span>
+        </div>
+        <div class="card__body">
+          <p>ViViT verarbeitet 16 aufeinanderfolgende Bilder einer Person. Beim ersten synthetischen Pilot erreichte der eingefrorene Backbone auf Test einen Macro-F1 von 0,388. Nach dem Fine-Tuning des letzten Transformer-Blocks waren es 0,436. Diese Messung gehört zum früheren Pilotdatensatz und gilt nicht für die aktuellen Szenen.</p>
+        </div>
+      </article>
+    </section>
+
+    <section id="teachable" class="section" aria-labelledby="teachable-titel">
+      <div class="section__head">
+        <p class="eyebrow">Zusatzversuch</p>
+        <h2 id="teachable-titel">Teachable Machine manuell trainieren</h2>
+        <p class="lead">Trainiere ein Bildmodell für die vier simulierten Bewegungszustände. Jedes Beispiel zeigt eine Person mit etwas Wasser drumherum, ausgeschnitten aus einem einzelnen Videobild.</p>
+      </div>
+      <div id="samples" class="samples"></div>
+      <ol class="list list--ordered instructions">
+        <li>Trainingsbilder herunterladen und das ZIP entpacken.</li>
+        <li>In Teachable Machine ein Standard-Bildprojekt anlegen. Für jeden der vier Ordner eine Klasse mit demselben Namen erstellen.</li>
+        <li>Die Bilder je Klasse hochladen und „Modell trainieren“ wählen.</li>
+      </ol>
+      <div class="cluster">
+        <a class="btn btn--primary" download href="Trainingsbilder.zip">Trainingsbilder herunterladen</a>
+        <a class="btn" href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener noreferrer">Teachable Machine öffnen ↗</a>
+      </div>
+    </section>
+
+    <section id="aufbau" class="section" aria-labelledby="aufbau-titel">
+      <div class="section__head">
+        <p class="eyebrow">Aufbau am Strand</p>
+        <h2 id="aufbau-titel">Drei feste Blickrichtungen</h2>
+      </div>
+      <div class="grid grid--2">
+        <figure class="figure card card--flat">
+          <img src="coast.svg" alt="Drei feste Blickrichtungen vom Wachturm auf die Badezone">
+        </figure>
+        <div class="prose">
+          <p>Drei Kameras am Wachturm blicken auf denselben Badeabschnitt. Für einen Feldversuch Montage und Aufnahmebereich mit der Wache abstimmen, Kameras vermessen und synchronisieren. Die Bildschirme am lokalen Rechner zeigen die drei Perspektiven.</p>
+          <p class="muted small">Die Skizze ist schematisch und nicht maßstabsgetreu. Abstände und Winkel stehen in <code>configs/scene_defaults.json</code>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container app-footer__inner">
+      <p class="app-footer__note">
+        <span>Seewacht · synthetische Szenen</span>
+        <span>Bildklassifikation für die Demo</span>
+      </p>
+      <p>Keine Notfalldiagnose · kein Alarmsystem</p>
+    </div>
+  </footer>
+</body>
+</html>

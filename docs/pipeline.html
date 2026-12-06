@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1f22">
+  <meta name="description" content="Wie die Seewacht-Pipeline aus einer Konfiguration eine simulierte Szene, daraus einen Datensatz und daraus eine nachvollziehbare Vorhersage macht.">
+  <title>Seewacht · Pipeline erklärt</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../src/ocean_sim/ui/tokens.css">
+  <link rel="stylesheet" href="../src/ocean_sim/ui/base.css">
+  <style>
+    /* Page-specific layout. Everything else comes from the shared design system. */
+    .hero {
+      display: grid;
+      gap: var(--space-6);
+      padding-block: var(--space-12) var(--space-10);
+      border-bottom: 1px solid var(--c-border);
+    }
+
+    .hero__facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: var(--space-3);
+    }
+
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.25rem;
+      padding: var(--space-1) var(--space-3);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-pill);
+      background: var(--c-surface);
+      color: var(--c-text-2);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      text-decoration: none;
+    }
+
+    .toc a:hover {
+      border-color: var(--c-brand);
+      color: var(--c-brand);
+    }
+
+    /* ---------- Overview diagram ---------- */
+    .flow {
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-lg);
+      background: var(--c-surface);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .flow svg {
+      width: 100%;
+      height: auto;
+    }
+
+    .flow .lane {
+      fill: var(--c-surface-2);
+      stroke: var(--c-border);
+    }
+
+    .flow .lane__title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .flow .node {
+      fill: var(--c-surface);
+      stroke-width: 1.5;
+    }
+
+    .flow .node__title {
+      font-size: 15px;
+      font-weight: 600;
+      fill: var(--c-text);
+    }
+
+    .flow .node__artifact {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: var(--c-text-2);
+    }
+
+    .flow .node__num {
+      font-size: 12px;
+      font-weight: 700;
+      fill: var(--c-on-brand);
+    }
+
+    .flow .edge {
+      fill: none;
+      stroke: var(--c-border-strong);
+      stroke-width: 1.5;
+    }
+
+    .flow .build {
+      stroke: var(--c-brand);
+    }
+
+    .flow .measure {
+      stroke: var(--c-accent);
+    }
+
+    .flow .decide {
+      stroke: var(--c-ok);
+    }
+
+    .flow .build-text {
+      fill: var(--c-brand);
+    }
+
+    .flow .measure-text {
+      fill: var(--c-accent);
+    }
+
+    .flow .decide-text {
+      fill: var(--c-ok);
+    }
+
+    .flow .build-fill {
+      fill: var(--c-brand);
+    }
+
+    .flow .measure-fill {
+      fill: var(--c-accent);
+    }
+
+    .flow .decide-fill {
+      fill: var(--c-ok);
+    }
+
+    /* ---------- Stage cards ---------- */
+    .stages {
+      display: grid;
+      gap: var(--space-5);
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(14rem, 1fr);
+      gap: var(--space-6);
+      align-items: start;
+      padding: var(--space-6);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-lg);
+      background: var(--c-surface);
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: 5rem;
+    }
+
+    .stage__head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .stage__num {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: var(--c-brand);
+      color: var(--c-on-brand);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage__title {
+      font-size: var(--text-xl);
+      line-height: var(--lh-snug);
+    }
+
+    .stage__body {
+      display: grid;
+      gap: var(--space-4);
+      align-content: start;
+    }
+
+    .stage__visual {
+      display: grid;
+      gap: var(--space-2);
+      padding: var(--space-4);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-md);
+      background: var(--c-surface-2);
+    }
+
+    .stage__visual svg {
+      width: 100%;
+      height: auto;
+    }
+
+    .stage__visual figcaption {
+      font-size: var(--text-xs);
+      color: var(--c-text-2);
+    }
+
+    .io {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: var(--space-3);
+    }
+
+    .io__item {
+      display: grid;
+      gap: var(--space-1);
+      padding: var(--space-3);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-md);
+      background: var(--c-surface-2);
+      font-size: var(--text-sm);
+    }
+
+    .io__label {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-semibold);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--c-text-2);
+    }
+
+    .svg-ink {
+      fill: var(--c-text);
+    }
+
+    .svg-muted {
+      fill: var(--c-text-2);
+    }
+
+    .svg-label {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      fill: var(--c-text-2);
+    }
+
+    .svg-label--strong {
+      font-weight: 600;
+      fill: var(--c-text);
+    }
+
+    .svg-mono {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      fill: var(--c-text-2);
+    }
+
+    .svg-line {
+      stroke: var(--c-text-3);
+      fill: none;
+      stroke-width: 1.2;
+    }
+
+    .svg-water {
+      fill: var(--c-brand-soft);
+      stroke: var(--c-brand);
+      stroke-width: 1.5;
+    }
+
+    .svg-box {
+      fill: none;
+      stroke: var(--c-brand);
+      stroke-width: 2;
+    }
+
+    .svg-box--detect {
+      stroke: var(--ov-detect);
+    }
+
+    .svg-box--truth {
+      stroke: var(--ov-truth);
+    }
+
+    .svg-frame {
+      fill: var(--c-stage);
+    }
+
+    .svg-label--stage,
+    .svg-mono--stage {
+      fill: var(--c-stage-text);
+    }
+
+    .svg-text--on-brand {
+      fill: var(--c-on-brand);
+    }
+
+    .svg-text--brand {
+      fill: var(--c-brand);
+    }
+
+    .svg-text--accent {
+      fill: var(--c-accent);
+    }
+
+    .svg-text--danger {
+      fill: var(--c-danger);
+    }
+
+    .svg-line--stage {
+      stroke: var(--c-stage-muted);
+      fill: none;
+      stroke-width: 1.2;
+    }
+
+    .svg-accent {
+      fill: var(--c-accent);
+    }
+
+    .limits {
+      border-left: 3px solid var(--c-warn);
+      border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+    }
+
+    @media (max-width: 62rem) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="app-header">
+    <div class="container app-header__inner">
+      <a class="brand" href="#top">
+        <span class="brand__mark" aria-hidden="true">≈</span>
+        Seewacht
+        <span class="brand__sub">Pipeline</span>
+      </a>
+      <nav class="nav" aria-label="Seitennavigation">
+        <a class="nav__link" href="#ueberblick">Überblick</a>
+        <a class="nav__link" href="#stufen">Stufen</a>
+        <a class="nav__link" href="#datenfluss">Datenfluss</a>
+        <a class="nav__link" href="#betrieb">Betrieb</a>
+        <a class="nav__link" href="#grenzen">Grenzen</a>
+        <a class="nav__link" id="demo-link" href="index.html" hidden>Stranddemo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="container">
+    <section class="hero" aria-labelledby="titel">
+      <div class="stack">
+        <p class="eyebrow">Seewacht · Pipeline erklärt</p>
+        <h1 id="titel" class="title">Von der Welle bis zum Hinweis</h1>
+        <p class="lead">Wie aus einer Konfiguration eine simulierte Szene wird, aus der Szene ein Datensatz, aus dem Datensatz eine Messung und aus der Messung eine Entscheidung, die ein Mensch trifft.</p>
+        <div class="cluster">
+          <span class="badge badge--brand">Synthetische Daten</span>
+          <span class="badge">Assistenz, keine Diagnose</span>
+          <span class="badge">Der Mensch entscheidet</span>
+        </div>
+      </div>
+
+      <div class="hero__facts">
+        <div class="kpi"><span class="kpi__value">4</span><span class="kpi__label">simulierte Bewegungsklassen</span></div>
+        <div class="kpi"><span class="kpi__value">3</span><span class="kpi__label">feste Turmkameras je Szene</span></div>
+        <div class="kpi"><span class="kpi__value">2,4 m</span><span class="kpi__label">Basis des Kameraclusters</span></div>
+        <div class="kpi"><span class="kpi__value">1280 × 402</span><span class="kpi__label">Pixel im Wasserband</span></div>
+      </div>
+
+      <nav aria-label="Inhaltsverzeichnis">
+        <ul class="toc">
+          <li><a href="#ueberblick">Überblick</a></li>
+          <li><a href="#erzeugen">Erzeugen</a></li>
+          <li><a href="#messen">Messen</a></li>
+          <li><a href="#entscheiden">Entscheiden</a></li>
+          <li><a href="#datenfluss">Datenfluss</a></li>
+          <li><a href="#betrieb">Betriebsarten</a></li>
+          <li><a href="#grenzen">Grenzen</a></li>
+          <li><a href="#glossar">Glossar</a></li>
+        </ul>
+      </nav>
+    </section>
+
+    <section id="ueberblick" class="section" aria-labelledby="ueberblick-titel">
+      <div class="section__head">
+        <p class="eyebrow">Überblick</p>
+        <h2 id="ueberblick-titel">Drei Gruppen, elf Stufen</h2>
+        <p class="lead">Die Kette ist bewusst in drei Gruppen geteilt: alles, was Daten erzeugt, alles, was aus Bildern etwas misst, und alles, was ein Mensch daraus macht. Jede Stufe schreibt ein Artefakt, das die nächste Stufe liest.</p>
+      </div>
+
+      <figure class="flow">
+        <svg viewBox="0 0 1200 560" role="img" aria-labelledby="flow-titel flow-desc">
+          <title id="flow-titel">Ablauf der Seewacht-Pipeline</title>
+          <desc id="flow-desc">Elf Stufen in drei Gruppen: Erzeugen mit Konfiguration, Physik, Render, Labels und Splits; Messen mit Detektor, Tracker, Triangulation und Klassifikation; Entscheiden mit Evaluation und Konsole.</desc>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 10 5 0 10Z" fill="currentColor"></path>
+            </marker>
+          </defs>
+
+          <!-- Lane 1: Erzeugen -->
+          <rect class="lane" x="24" y="24" width="1152" height="150" rx="14"></rect>
+          <text class="lane__title build-text" x="48" y="54">Erzeugen</text>
+          <g class="build">
+            <rect class="node" x="48" y="70" width="196" height="62" rx="10"></rect>
+            <circle class="build-fill" cx="74" cy="101" r="13"></circle>
+            <text class="node__num" x="74" y="106" text-anchor="middle">1</text>
+            <text class="node__title" x="96" y="106">Konfiguration</text>
+            <text class="node__artifact" x="62" y="154">scene_defaults.json</text>
+
+            <rect class="node" x="268" y="70" width="196" height="62" rx="10"></rect>
+            <circle class="build-fill" cx="294" cy="101" r="13"></circle>
+            <text class="node__num" x="294" y="106" text-anchor="middle">2</text>
+            <text class="node__title" x="316" y="106">Physik &amp; Akteure</text>
+            <text class="node__artifact" x="282" y="154">physics.py</text>
+
+            <rect class="node" x="488" y="70" width="196" height="62" rx="10"></rect>
+            <circle class="build-fill" cx="514" cy="101" r="13"></circle>
+            <text class="node__num" x="514" y="106" text-anchor="middle">3</text>
+            <text class="node__title" x="536" y="106">Render</text>
+            <text class="node__artifact" x="502" y="154">frames/C-M/*.png</text>
+
+            <rect class="node" x="708" y="70" width="196" height="62" rx="10"></rect>
+            <circle class="build-fill" cx="734" cy="101" r="13"></circle>
+            <text class="node__num" x="734" y="106" text-anchor="middle">4</text>
+            <text class="node__title" x="756" y="106">Labels</text>
+            <text class="node__artifact" x="722" y="154">labels.jsonl</text>
+
+            <rect class="node" x="928" y="70" width="196" height="62" rx="10"></rect>
+            <circle class="build-fill" cx="954" cy="101" r="13"></circle>
+            <text class="node__num" x="954" y="106" text-anchor="middle">5</text>
+            <text class="node__title" x="976" y="106">Splits</text>
+            <text class="node__artifact" x="942" y="154">manifest.json</text>
+
+            <path class="edge" d="M244 101H264" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+            <path class="edge" d="M464 101H484" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+            <path class="edge" d="M684 101H704" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+            <path class="edge" d="M904 101H924" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+          </g>
+
+          <!-- Lane 2: Messen -->
+          <rect class="lane" x="24" y="214" width="1152" height="150" rx="14"></rect>
+          <text class="lane__title measure-text" x="48" y="244">Messen</text>
+          <g class="measure">
+            <rect class="node" x="158" y="260" width="196" height="62" rx="10"></rect>
+            <circle class="measure-fill" cx="184" cy="291" r="13"></circle>
+            <text class="node__num" x="184" y="296" text-anchor="middle">6</text>
+            <text class="node__title" x="206" y="296">Detektor</text>
+            <text class="node__artifact" x="172" y="344">yolo.json</text>
+
+            <rect class="node" x="378" y="260" width="196" height="62" rx="10"></rect>
+            <circle class="measure-fill" cx="404" cy="291" r="13"></circle>
+            <text class="node__num" x="404" y="296" text-anchor="middle">7</text>
+            <text class="node__title" x="426" y="296">Tracker</text>
+            <text class="node__artifact" x="392" y="344">yolo-tracks.json</text>
+
+            <rect class="node" x="598" y="260" width="196" height="62" rx="10"></rect>
+            <circle class="measure-fill" cx="624" cy="291" r="13"></circle>
+            <text class="node__num" x="624" y="296" text-anchor="middle">8</text>
+            <text class="node__title" x="646" y="296">Triangulation</text>
+            <text class="node__artifact" x="612" y="344">pipeline.json</text>
+
+            <rect class="node" x="818" y="260" width="196" height="62" rx="10"></rect>
+            <circle class="measure-fill" cx="844" cy="291" r="13"></circle>
+            <text class="node__num" x="844" y="296" text-anchor="middle">9</text>
+            <text class="node__title" x="866" y="296">Klassifikation</text>
+            <text class="node__artifact" x="832" y="344">tracks.json</text>
+
+            <path class="edge" d="M354 291H374" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+            <path class="edge" d="M574 291H594" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+            <path class="edge" d="M794 291H814" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+          </g>
+
+          <!-- Lane 3: Entscheiden -->
+          <rect class="lane" x="24" y="404" width="1152" height="150" rx="14"></rect>
+          <text class="lane__title decide-text" x="48" y="434">Entscheiden</text>
+          <g class="decide">
+            <rect class="node" x="268" y="450" width="196" height="62" rx="10"></rect>
+            <circle class="decide-fill" cx="294" cy="481" r="13"></circle>
+            <text class="node__num" x="294" y="486" text-anchor="middle">10</text>
+            <text class="node__title" x="316" y="486">Evaluation</text>
+            <text class="node__artifact" x="282" y="534">baselines.json</text>
+
+            <rect class="node" x="708" y="450" width="196" height="62" rx="10"></rect>
+            <circle class="decide-fill" cx="734" cy="481" r="13"></circle>
+            <text class="node__num" x="734" y="486" text-anchor="middle">11</text>
+            <text class="node__title" x="756" y="486">Konsole</text>
+            <text class="node__artifact" x="722" y="534">review.json</text>
+
+            <path class="edge" d="M464 481H704" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+          </g>
+
+          <!-- Connectors between lanes -->
+          <path class="edge" d="M1100 132V184Q1100 194 1090 194H266Q256 194 256 204V256" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+          <path class="edge" d="M990 322V374Q990 384 980 384H376Q366 384 366 394V446" marker-end="url(#arrow)" color="var(--c-border-strong)"></path>
+        </svg>
+        <figcaption class="muted small">Die grauen Pfeile zeigen den Datenfluss. Jede Stufe ist unten mit dem Artefakt beschriftet, das sie schreibt.</figcaption>
+      </figure>
+
+      <div class="grid grid--3" style="margin-top: var(--space-6);">
+        <article class="card card--flat">
+          <div class="card__head"><h3 class="card__title">Erzeugen</h3><span class="badge badge--brand">Stufen 1–5</span></div>
+          <div class="card__body"><p class="small">Aus Seed und Konfiguration entstehen deterministische Szenen mit Bildern, exakten Labels und einem Split, der keine Episode doppelt verwendet.</p></div>
+        </article>
+        <article class="card card--flat">
+          <div class="card__head"><h3 class="card__title">Messen</h3><span class="badge badge--warn">Stufen 6–9</span></div>
+          <div class="card__body"><p class="small">Ein Detektor findet Personen, ein Tracker hält ihre Identität fest, die Triangulation schätzt ihre Position und ein Modell bewertet ihren Zustand.</p></div>
+        </article>
+        <article class="card card--flat">
+          <div class="card__head"><h3 class="card__title">Entscheiden</h3><span class="badge badge--ok">Stufen 10–11</span></div>
+          <div class="card__body"><p class="small">Die Evaluation prüft, wie gut die Messungen sind. Die Konsole zeigt Hinweise mit Grund. Quittieren oder Verwerfen entscheidet immer ein Mensch.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="stufen" class="section" aria-labelledby="stufen-titel">
+      <div class="section__head">
+        <p class="eyebrow">Stufen</p>
+        <h2 id="stufen-titel">Was jede Stufe tut</h2>
+        <p class="lead">Jede Stufe hat eine klar abgegrenzte Eingabe, eine Ausgabe und eine Datei, in der das Ergebnis steht. So lässt sich jeder Zwischenstand prüfen, ohne die ganze Kette neu zu rechnen.</p>
+      </div>
+
+      <h3 id="erzeugen" style="margin-bottom: var(--space-4);">Erzeugen · Stufen 1–5</h3>
+      <div class="stages">
+        <article class="stage" id="stufe-1">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">1</span>
+              <h4 class="stage__title">Konfiguration</h4>
+            </div>
+            <p>Eine einzige JSON-Datei beschreibt die Szene vollständig: Seed, Bildrate, Bildanzahl, Wellenregime, Kamera, Licht, Sensor und die Klassen der Akteure. Der Seed bestimmt jeden Zufallswert, deshalb ergibt dieselbe Konfiguration immer dieselbe Szene.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Seed und Parameter in <code>configs/scene_defaults.json</code></span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span>Validierte Konfiguration plus <code>config_sha256</code></span></div>
+            </div>
+            <p class="muted small">Der Standard: 8 Bilder pro Sekunde, 24 Bilder, 1280 × 720 Pixel, Wellenamplitude 0,24 m, vier Wellenkomponenten, Kamera 3,2 m hoch, 14 m entfernt, Sichtfeld 56°.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: ein Seed steuert die Parameter Wellen, Kamera, Licht und Sensor">
+              <rect x="14" y="16" width="92" height="30" rx="6" fill="var(--c-mark)"></rect>
+              <text x="60" y="36" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="var(--c-mark-ink)">seed 200</text>
+              <path class="svg-line" d="M106 31H134"></path>
+              <g class="svg-mono">
+                <text x="140" y="26">wave · amplitude 0,24 m</text>
+                <text x="140" y="44">camera · baseline 2,4 m</text>
+                <text x="140" y="62">light · azimuth −40°</text>
+                <text x="140" y="80">sensor · crf 29</text>
+              </g>
+              <rect x="14" y="100" width="292" height="34" rx="6" fill="var(--c-brand-soft)" stroke="var(--c-brand)" stroke-width="1.5"></rect>
+              <text x="160" y="121" text-anchor="middle" class="svg-mono svg-text--brand">config_sha256 → reproduzierbar</text>
+            </svg>
+            <figcaption>Ein Seed, feste Parameter, ein Hash über die Konfiguration.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-2">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">2</span>
+              <h4 class="stage__title">Physik und Akteure</h4>
+            </div>
+            <p>Ein kleines, testbares Wellenfeld aus mehreren Sinuskomponenten liefert Höhe und Normale der Wasseroberfläche. Darauf bewegen sich Akteure in vier Zuständen: Schwimmen, Wassertreten, aktive und passive Notlage. Jeder Zustand hat mehrere Bewegungsprofile.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Konfiguration, Zeit <code>t</code>, Akteurindex</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span>Position, Orientierung, Wasserhöhe und Kopfhöhe je Akteur</span></div>
+            </div>
+            <p class="muted small">Wichtig für die Aussagekraft: Der Wellenheave wirkt auf alle Klassen. Bewegung relativ zur Welle darf also nicht mit Eigenbewegung verwechselt werden.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: Wellenoberfläche mit zwei Akteuren in unterschiedlicher Höhe">
+              <path class="svg-water" d="M0 96C30 78 60 78 90 96S150 114 180 96 240 78 270 96 320 114 320 96V150H0Z"></path>
+              <circle cx="70" cy="70" r="9" fill="var(--ov-truth)"></circle>
+              <circle cx="215" cy="60" r="9" fill="var(--ov-detect)"></circle>
+              <path class="svg-line" d="M70 79V96"></path>
+              <path class="svg-line" d="M215 69V92"></path>
+              <text x="70" y="50" text-anchor="middle" class="svg-label svg-label--strong">a01</text>
+              <text x="215" y="40" text-anchor="middle" class="svg-label svg-label--strong">a02</text>
+              <text x="14" y="22" class="svg-label">Wasseroberfläche: Höhe und Normale aus vier Komponenten</text>
+              <text x="14" y="140" class="svg-mono">head_water_offset_m je Akteur</text>
+            </svg>
+            <figcaption>Die Welle bewegt alle Akteure; gemessen wird der Kopf relativ zur Oberfläche.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-3">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">3</span>
+              <h4 class="stage__title">Render</h4>
+            </div>
+            <p>Blender rendert die Szene headless und skriptgesteuert, in der Regel mit Cycles. Für schnelle Funktionstests gibt es eine Rastervorschau ohne Blender, die ausdrücklich keine Trainingsdaten liefert. Gespeichert werden entweder MP4-Videos oder einzelne PNG-Bilder des Wasserbands.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Konfiguration, Kamerapositionen, Zeitverlauf</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>frames/C-L|C-M|C-R/*.png</code> oder <code>videos/*.mp4</code></span></div>
+            </div>
+            <p class="muted small">Das Wasserband ist der Bildausschnitt, in dem das Wasser liegt. Im Standard sind das 1280 × 402 Pixel. Brennweite, Kamerapose und Bildindizes bleiben dabei unverändert.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Draufsicht: drei Kameras am Turm blicken auf die gemeinsame Badezone">
+              <rect x="150" y="14" width="140" height="86" rx="4" fill="none" stroke="var(--c-brand)" stroke-width="1.5" stroke-dasharray="5 4"></rect>
+              <text x="220" y="32" text-anchor="middle" class="svg-label">Badezone 8 × 6 m</text>
+              <path d="M118 122 176 20 262 20Z" fill="var(--c-brand)" fill-opacity="0.10"></path>
+              <path d="M150 126 176 20 262 20Z" fill="var(--c-brand)" fill-opacity="0.10"></path>
+              <path d="M182 122 176 20 262 20Z" fill="var(--c-brand)" fill-opacity="0.10"></path>
+              <rect x="108" y="120" width="84" height="6" rx="3" fill="var(--c-text-2)"></rect>
+              <circle cx="118" cy="123" r="5" fill="var(--c-brand)"></circle>
+              <circle cx="150" cy="123" r="5" fill="var(--c-brand)"></circle>
+              <circle cx="182" cy="123" r="5" fill="var(--c-brand)"></circle>
+              <g class="svg-mono">
+                <text x="118" y="142" text-anchor="middle">C-L</text>
+                <text x="150" y="142" text-anchor="middle">C-M</text>
+                <text x="182" y="142" text-anchor="middle">C-R</text>
+              </g>
+              <text x="14" y="24" class="svg-label">Turm</text>
+            </svg>
+            <figcaption>Drei Kameras, 2,4 m Basis. C-L und C-R sind das Stereopaar, C-M liegt erhöht.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-4">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">4</span>
+              <h4 class="stage__title">Labels</h4>
+            </div>
+            <p>Für jedes Bild und jeden Akteur schreibt der Simulator exakte Werte: Weltposition des Kopfes, Wasserhöhe, Kopfhöhe relativ zum Wasser, Bewegungsprofil und je Kamera eine sichtbare Box oder den Grund, warum es keine gibt.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Gerenderte Szene und Akteurzustand</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>labels.jsonl</code> mit einer Zeile pro Bild</span></div>
+            </div>
+            <p class="muted small">Boxen stammen aus sichtbaren Oberflächenproben, nicht aus einer ungeprüften Vollkörperprojektion. <code>null</code> bedeutet: keine verwendbare Box. <code>out_of_frame</code> und <code>occluded_or_submerged</code> nennen den Grund.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: Bild mit zwei Personenboxen und Beschriftung der Label-Felder">
+              <rect class="svg-frame" x="14" y="14" width="292" height="122" rx="6"></rect>
+              <rect class="svg-box svg-box--truth" x="40" y="50" width="36" height="48"></rect>
+              <rect class="svg-box svg-box--truth" x="232" y="58" width="32" height="42"></rect>
+              <text x="40" y="42" class="svg-mono svg-mono--stage">a01 · swimming</text>
+              <text x="300" y="50" text-anchor="end" class="svg-mono svg-mono--stage">a02 · treading_safe</text>
+              <path class="svg-line--stage" d="M58 98V110"></path>
+              <text x="40" y="124" class="svg-mono svg-mono--stage">world_xyz_gt</text>
+              <path class="svg-line--stage" d="M248 100V110"></path>
+              <text x="232" y="124" class="svg-mono svg-mono--stage">views</text>
+            </svg>
+            <figcaption>Jede Zeile in <code>labels.jsonl</code> beschreibt ein Bild mit allen Akteuren.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-5">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">5</span>
+              <h4 class="stage__title">Dataset und Splits</h4>
+            </div>
+            <p>Die Episoden werden nach Seed auf Training, Validierung und Test verteilt. Eine Episode und ein Seed landen nie in zwei Splits. Das Test-Holdout koppelt höhere Wellen, anderes Licht, ein engeres Sichtfeld und mehr Glanzlicht.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Fertige Episoden mit Bildern und Labels</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>manifest.json</code> mit Splitlisten und Prüfsummen</span></div>
+            </div>
+            <p class="muted small">Weil das Holdout mehrere Faktoren gleichzeitig ändert, ist im Ergebnis keine einzelne Ursache ablesbar. Das ist Absicht: Es prüft Generalisierung, nicht eine einzelne Stellschraube.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: drei Splits mit unterschiedlichen Seeds, Test enthält ein Holdout">
+              <g>
+                <rect x="14" y="22" width="90" height="106" rx="8" fill="none" stroke="var(--c-brand)" stroke-width="1.5"></rect>
+                <text x="59" y="42" text-anchor="middle" class="svg-label svg-label--strong">train</text>
+                <text x="59" y="64" text-anchor="middle" class="svg-mono">Seed 200</text>
+                <text x="59" y="80" text-anchor="middle" class="svg-mono">Seed 204</text>
+                <text x="59" y="96" text-anchor="middle" class="svg-mono">Seed 205</text>
+              </g>
+              <g>
+                <rect x="115" y="22" width="90" height="106" rx="8" fill="none" stroke="var(--c-brand)" stroke-width="1.5"></rect>
+                <text x="160" y="42" text-anchor="middle" class="svg-label svg-label--strong">val</text>
+                <text x="160" y="64" text-anchor="middle" class="svg-mono">Seed 201</text>
+                <text x="160" y="80" text-anchor="middle" class="svg-mono">Seed 206</text>
+              </g>
+              <g>
+                <rect x="216" y="22" width="90" height="106" rx="8" fill="none" stroke="var(--c-accent)" stroke-width="1.5"></rect>
+                <text x="261" y="42" text-anchor="middle" class="svg-label svg-label--strong">test</text>
+                <text x="261" y="64" text-anchor="middle" class="svg-mono">Seed 202</text>
+                <text x="261" y="80" text-anchor="middle" class="svg-mono">Seed 203</text>
+                <text x="261" y="112" text-anchor="middle" class="svg-mono svg-text--accent">Holdout</text>
+              </g>
+            </svg>
+            <figcaption>Keine Episode und kein Seed kommt in zwei Splits vor.</figcaption>
+          </figure>
+        </article>
+      </div>
+
+      <h3 id="messen" style="margin-block: var(--space-10) var(--space-4);">Messen · Stufen 6–9</h3>
+      <div class="stages">
+        <article class="stage" id="stufe-6">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">6</span>
+              <h4 class="stage__title">Detektor</h4>
+            </div>
+            <p>Auf dem Wasserband sucht ein Personendetektor nach Boxen mit Modellscore. In der Demo ist das YOLOX-S mit COCO-Gewichten, deren SHA-256 festgepinnt ist. Für echte Daten ist ein anderer Detektor mit freier Lizenz vorgesehen.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Bilder des Wasserbands je Kamera</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>yolo.json</code> mit Boxen, Scores und Modell-Hash</span></div>
+            </div>
+            <p class="muted small">Die Score-Schwelle der Demo liegt bei 0,10. Das ist eine Vorführ-Einstellung, kein Wert für einen Einsatz am Strand.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: Personenboxen mit Modellscore">
+              <rect class="svg-frame" x="14" y="14" width="292" height="122" rx="6"></rect>
+              <rect class="svg-box svg-box--detect" x="52" y="46" width="40" height="56"></rect>
+              <rect class="svg-box svg-box--detect" x="190" y="56" width="36" height="46"></rect>
+              <g class="svg-mono svg-mono--stage">
+                <text x="52" y="40">0,82</text>
+                <text x="190" y="50">0,31</text>
+                <text x="14" y="128">score je Box</text>
+              </g>
+              <rect x="96" y="116" width="60" height="6" rx="3" fill="var(--ov-detect)"></rect>
+              <rect x="226" y="116" width="24" height="6" rx="3" fill="var(--ov-detect)"></rect>
+            </svg>
+            <figcaption>Boxen und Scores kommen aus dem Detektor, nicht aus dem Simulator.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-7">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">7</span>
+              <h4 class="stage__title">Tracker</h4>
+            </div>
+            <p>Der Tracker verbindet Boxen über Bilder hinweg zu Spuren mit fester ID. Er arbeitet zweistufig: zuerst mit sicheren Detektionen, dann mit unsicheren nur für bereits bestehende Spuren. Eine Spur, die nicht mehr gefunden wird, bekommt einen expliziten Zustand „verloren“ samt Zeit und Ort der letzten Sichtung.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Boxen und Scores je Bild</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span>Spuren mit ID, Zustand und letzter Position</span></div>
+            </div>
+            <p class="muted small">„Verloren im Wasser“ ist im Einsatz das stärkste Signal für eine untergetauchte Person. Deshalb ist es ein eigener Zustand und nicht einfach das Löschen einer Spur.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Zeitverlauf einer Spur: bestätigt, verloren, wiedererfasst">
+              <text x="14" y="28" class="svg-label svg-label--strong">Spur #3</text>
+              <rect x="14" y="40" width="130" height="16" rx="8" fill="var(--c-brand)"></rect>
+              <rect x="144" y="40" width="90" height="16" rx="8" fill="none" stroke="var(--c-accent)" stroke-width="2" stroke-dasharray="6 4"></rect>
+              <rect x="234" y="40" width="72" height="16" rx="8" fill="var(--c-brand)"></rect>
+              <text x="79" y="52" text-anchor="middle" class="svg-mono svg-text--on-brand">im Bild</text>
+              <text x="189" y="52" text-anchor="middle" class="svg-mono svg-text--accent">verloren</text>
+              <text x="270" y="52" text-anchor="middle" class="svg-mono svg-text--on-brand">im Bild</text>
+              <path class="svg-line" d="M189 60V84"></path>
+              <text x="189" y="98" text-anchor="middle" class="svg-label">Hinweis: verloren seit 4,0 s</text>
+              <text x="14" y="132" class="svg-mono">letzte Sichtung → Zeit und Box</text>
+            </svg>
+            <figcaption>Der Zustand „verloren“ trägt Zeit und Ort der letzten Sichtung.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-8">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">8</span>
+              <h4 class="stage__title">Triangulation</h4>
+            </div>
+            <p>Aus den Boxmitten von mindestens zwei Kameras wird der Punkt geschätzt, der allen Sichtstrahlen am nächsten liegt. Sieht nur eine Kamera die Person, gibt es keine Position, sondern den Status „zu wenige Ansichten“.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Kalibrierte Kameras und Boxmitten</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span>Positionsschätzung, Abstand zum Turm, Lagefehler</span></div>
+            </div>
+            <p class="muted small">Die Simulator-Wahrheit dient nur der Fehlermessung und geht nie in die Schätzung ein. Auf dem 720p-Pilot lag der mittlere Lagefehler je Episode bei 0,12 bis 0,18 m, der 90-%-Wert bei 0,33 bis 0,41 m, bei 93 bis 94 % Abdeckung.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: zwei Sichtstrahlen von zwei Kameras treffen sich in einem Punkt">
+              <circle cx="52" cy="128" r="6" fill="var(--c-brand)"></circle>
+              <circle cx="268" cy="128" r="6" fill="var(--c-brand)"></circle>
+              <text x="52" y="144" text-anchor="middle" class="svg-mono">C-L</text>
+              <text x="268" y="144" text-anchor="middle" class="svg-mono">C-R</text>
+              <path class="svg-line" d="M52 128 196 38"></path>
+              <path class="svg-line" d="M268 128 196 38"></path>
+              <circle cx="196" cy="38" r="6" fill="var(--c-brand)"></circle>
+              <path d="M188 30 204 46M204 30 188 46" stroke="var(--c-accent)" stroke-width="2"></path>
+              <text x="196" y="22" text-anchor="middle" class="svg-label">Schätzung und Wahrheit</text>
+              <text x="14" y="24" class="svg-mono">≥ 2 Ansichten</text>
+            </svg>
+            <figcaption>Punkt = Schätzung, Kreuz = bekannte Position im Simulator.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-9">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">9</span>
+              <h4 class="stage__title">Klassifikation</h4>
+            </div>
+            <p>Ein Modell bewertet den Zustand einer Person. Die Bildbaseline sieht nur einzelne Ausschnitte: ein eingefrorener DINOv2-Backbone mit kleinem trainiertem Kopf. Das zeitliche Videomodell sieht 16 aufeinanderfolgende Bilder und wird mit dem letzten Transformer-Block feinabgestimmt.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Personenausschnitte mit Wasserkontext, je Clip 16 Bilder</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span>Vier Klassenwerte, gespeichert als Modellscore</span></div>
+            </div>
+            <p class="muted small">Der Score ist ein Modellwert für eine simulierte Klasse. Er ist keine Aussage über eine echte Person und löst nichts aus.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: vier Klassenwerte als Balken">
+              <g class="svg-label">
+                <text x="14" y="30">Schwimmen</text>
+                <text x="14" y="58">Wassertreten</text>
+                <text x="14" y="86">Aktive Notlage</text>
+                <text x="14" y="114">Passive Notlage</text>
+              </g>
+              <rect x="130" y="20" width="26" height="12" rx="3" fill="var(--c-border-strong)"></rect>
+              <rect x="130" y="48" width="42" height="12" rx="3" fill="var(--c-border-strong)"></rect>
+              <rect x="130" y="76" width="150" height="12" rx="3" fill="var(--c-brand)"></rect>
+              <rect x="130" y="104" width="18" height="12" rx="3" fill="var(--c-border-strong)"></rect>
+              <text x="286" y="86" class="svg-mono svg-text--brand">0,71</text>
+              <text x="14" y="138" class="svg-mono">höchster Wert = Vorhersage</text>
+            </svg>
+            <figcaption>Vier Werte, einer pro Klasse. Der höchste bestimmt die Vorhersage.</figcaption>
+          </figure>
+        </article>
+      </div>
+
+      <h3 id="entscheiden" style="margin-block: var(--space-10) var(--space-4);">Entscheiden · Stufen 10–11</h3>
+      <div class="stages">
+        <article class="stage" id="stufe-10">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">10</span>
+              <h4 class="stage__title">Evaluation</h4>
+            </div>
+            <p>Die Messungen werden gegen die Simulator-Wahrheit verglichen. Berichtet werden Macro-F1, ausgewogene Genauigkeit, Precision, Recall und Fehlalarmquote je Klasse sowie die Verwechslungsmatrix. Verglichen wird mit einfachen Baselines: der Mehrheitsklasse und einem Klassifikator auf Bewegungskoordinaten.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Vorhersagen und Labels, nach Episode gruppiert</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>baselines.json</code>, Ergebnisberichte, Fehlerclips</span></div>
+            </div>
+            <p class="muted small">Alle Werte gelten nur für die definierte Simulationsdomäne. Ein gutes synthetisches Ergebnis belegt keine Erkennung echter Notlagen.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 160" role="img" aria-label="Schema: Verwechslungsmatrix mit vier Klassen">
+              <g class="svg-mono">
+                <text x="116" y="24" text-anchor="middle">Schw.</text>
+                <text x="164" y="24" text-anchor="middle">Tret.</text>
+                <text x="212" y="24" text-anchor="middle">Akt.</text>
+                <text x="260" y="24" text-anchor="middle">Pass.</text>
+              </g>
+              <g>
+                <rect x="94" y="32" width="44" height="22" rx="4" fill="var(--c-brand)"></rect><rect x="142" y="32" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="190" y="32" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="238" y="32" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect>
+              <text x="14" y="47" class="svg-mono">Schw.</text>
+                <rect x="94" y="58" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="142" y="58" width="44" height="22" rx="4" fill="var(--c-brand)"></rect><rect x="190" y="58" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="238" y="58" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect>
+              <text x="14" y="73" class="svg-mono">Tret.</text>
+                <rect x="94" y="84" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="142" y="84" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="190" y="84" width="44" height="22" rx="4" fill="var(--c-brand)"></rect><rect x="238" y="84" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect>
+              <text x="14" y="99" class="svg-mono">Akt.</text>
+                <rect x="94" y="110" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="142" y="110" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="190" y="110" width="44" height="22" rx="4" fill="var(--c-brand-soft)"></rect><rect x="238" y="110" width="44" height="22" rx="4" fill="var(--c-brand)"></rect>
+              <text x="14" y="125" class="svg-mono">Pass.</text>
+              </g>
+              <text x="14" y="152" class="svg-mono">Zeile = Wahrheit</text>
+            </svg>
+            <figcaption>Die Diagonale ist richtig, alles andere ist ein Fehler.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stufe-11">
+          <div class="stage__body">
+            <div class="stage__head">
+              <span class="stage__num">11</span>
+              <h4 class="stage__title">Konsole und Hinweise</h4>
+            </div>
+            <p>Die Konsole zeigt das Kamerabild, die Spuren und Hinweise mit Grund, zum Beispiel „Spur seit 4 s nicht sichtbar“. Der Mensch springt zur letzten Sichtung und entscheidet: gesehen oder verworfen. Die Entscheidung wird lokal protokolliert.</p>
+            <div class="io">
+              <div class="io__item"><span class="io__label">Eingabe</span><span>Aufzeichnung, Spuren, Ereignisse</span></div>
+              <div class="io__item"><span class="io__label">Ausgabe</span><span><code>review.json</code> und <code>actions.json</code></span></div>
+            </div>
+            <p class="muted small">Es gibt keine automatische Alarmierung und keinen Live-Feed. Ein Hinweis ist eine Bitte hinzusehen, keine Diagnose.</p>
+          </div>
+          <figure class="stage__visual">
+            <svg viewBox="0 0 320 150" role="img" aria-label="Schema: Hinweiskarte mit Grund und zwei Schaltflächen">
+              <rect x="14" y="18" width="292" height="112" rx="10" fill="var(--c-warn-soft)" stroke="var(--c-warn-border)"></rect>
+              <text x="30" y="44" class="svg-label svg-label--strong">Bitte prüfen · Spur #3</text>
+              <text x="30" y="62" class="svg-mono">3,50 s · Spur seit 4,00 s nicht sichtbar.</text>
+              <rect x="30" y="78" width="92" height="30" rx="6" fill="var(--c-brand)"></rect>
+              <text x="76" y="98" text-anchor="middle" class="svg-label svg-text--on-brand">Gesehen</text>
+              <rect x="130" y="78" width="104" height="30" rx="6" fill="var(--c-surface)" stroke="var(--c-danger-border)"></rect>
+              <text x="182" y="98" text-anchor="middle" class="svg-label svg-text--danger">Verwerfen</text>
+              <text x="30" y="124" class="svg-mono">Protokoll: actions.json</text>
+            </svg>
+            <figcaption>Jede Entscheidung wird lokal gespeichert und ist nachvollziehbar.</figcaption>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <section id="datenfluss" class="section" aria-labelledby="datenfluss-titel">
+      <div class="section__head">
+        <p class="eyebrow">Datenfluss</p>
+        <h2 id="datenfluss-titel">Welche Datei was enthält</h2>
+        <p class="lead">Alle Zwischenergebnisse sind Dateien. Wer eine Stufe prüfen will, öffnet ihr Artefakt, statt die Kette neu zu rechnen.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <caption>Artefakte der Pipeline und ihre Rolle</caption>
+          <thead>
+            <tr>
+              <th scope="col">Datei</th>
+              <th scope="col">Geschrieben von</th>
+              <th scope="col">Enthält</th>
+              <th scope="col">Gelesen von</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>episode.json</code></td><td>Render</td><td>Konfiguration, Kalibrierung, Kamerapositionen, Verweise auf Bilder</td><td>Labels, Triangulation, Replay</td></tr>
+            <tr><td><code>labels.jsonl</code></td><td>Render</td><td>Je Bild eine Zeile: Akteure, Positionen, Wasserhöhe, sichtbare Boxen</td><td>Dataset, Detektor-Vergleich, Evaluation</td></tr>
+            <tr><td><code>frames/C-M/*.png</code></td><td>Render</td><td>Bilder des Wasserbands je Kamera</td><td>Detektor, Replay, Training</td></tr>
+            <tr><td><code>manifest.json</code></td><td>Dataset</td><td>Episodenliste, Splits, Bedingungen, Prüfsummen</td><td>Training, Evaluation, Stationsbau</td></tr>
+            <tr><td><code>yolo.json</code></td><td>Detektor</td><td>Boxen und Scores je Kamera und Bild, Modell-Hash</td><td>Tracker, Stationsbau</td></tr>
+            <tr><td><code>yolo-tracks.json</code></td><td>Tracker</td><td>Spuren mit Zustand, Treffer- und Referenzzahlen</td><td>Bericht, Stationsbau</td></tr>
+            <tr><td><code>tracks.json</code></td><td>Klassifikation</td><td>Gespeicherte Klassenwerte je Person und Bild</td><td>Stationsbau, Evaluation</td></tr>
+            <tr><td><code>baselines.json</code></td><td>Evaluation</td><td>Metriken der Baselines je Split</td><td>Stationsbau, Berichte</td></tr>
+            <tr><td><code>catalog.json</code></td><td>Stationsbau</td><td>Szenenliste, Beispielbilder, Metriken, Trefferzahlen</td><td>Stranddemo im Browser</td></tr>
+            <tr><td><code>pipeline.json</code></td><td>Stationsbau</td><td>Je Szene: Personen, Boxen, Positionen, Scores, Spuren</td><td>Bildanalyse im Browser</td></tr>
+            <tr><td><code>review.json</code></td><td>Wache</td><td>Status, Spuren, Ereignisse, Wasserbereich, Hinweisschwelle</td><td>Konsole im Browser</td></tr>
+            <tr><td><code>actions.json</code></td><td>Konsole</td><td>Entscheidungen des Menschen mit Zeitstempel</td><td>Konsole, spätere Auswertung</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="betrieb" class="section" aria-labelledby="betrieb-titel">
+      <div class="section__head">
+        <p class="eyebrow">Betriebsarten</p>
+        <h2 id="betrieb-titel">Drei Wege, die Kette zu starten</h2>
+        <p class="lead">Alle drei Wege arbeiten mit gespeicherten Artefakten. Kein Weg trainiert ein Modell im Browser und keiner braucht einen Live-Feed.</p>
+      </div>
+
+      <div class="grid grid--3">
+        <article class="card">
+          <div class="card__head"><h3 class="card__title">Synthetische Stranddemo</h3><span class="badge badge--brand">Erzeugen + Messen</span></div>
+          <div class="card__body">
+            <p class="small">Baut aus einem fertigen Pilot einen eigenständigen Ordner mit Videos, Vorschaubildern und allen Analysedaten. Der Ordner läuft mit einem einfachen HTTP-Server.</p>
+            <code class="code">python3 scripts/build_station.py \
+  --output outputs/strand-demo
+python3 -m http.server 8091 \
+  --bind 127.0.0.1 \
+  --directory outputs/strand-demo</code>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__head"><h3 class="card__title">Vision-Lauf mit einem Befehl</h3><span class="badge">Messen</span></div>
+          <div class="card__body">
+            <p class="small">Erzeugt Wasserband-Bilder und Labels, rechnet YOLOX und Tracks und exportiert optional das Replay. Ein zweiter Aufruf übernimmt fertige Ergebnisse.</p>
+            <code class="code">.venv/bin/python scripts/run_vision.py \
+  --output outputs/vision-demo \
+  --replay</code>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__head"><h3 class="card__title">Lokale MP4-Wache</h3><span class="badge badge--ok">Entscheiden</span></div>
+          <div class="card__body">
+            <p class="small">Verarbeitet eine einzelne H.264-MP4 ohne Simulatorlabels, bildet Spuren, erzeugt Hinweise und startet die Konsole. Die Quelldatei bleibt an ihrem Pfad.</p>
+            <code class="code">.venv/bin/python scripts/watch_video.py \
+  analyze kamera.mp4 \
+  --zone 0,0,1,1 \
+  --missing-seconds 1 \
+  --output outputs/watch-replay \
+  --serve</code>
+          </div>
+        </article>
+      </div>
+
+      <div class="alert alert--info" style="margin-top: var(--space-5);">
+        <p>Die drei Wege teilen sich dieselbe Oberfläche: dieselben Farben, dieselben Abstände, dieselben Bedienelemente und dieselben Formulierungen für Hinweise und Grenzen. Wer eine Ansicht kennt, findet sich in den anderen zurecht.</p>
+      </div>
+    </section>
+
+    <section id="grenzen" class="section" aria-labelledby="grenzen-titel">
+      <div class="section__head">
+        <p class="eyebrow">Grenzen</p>
+        <h2 id="grenzen-titel">Was die Kette nicht leistet</h2>
+        <p class="lead">Diese Punkte stehen bewusst auf der Seite, weil sie für die Einordnung jeder Zahl aus der Pipeline wichtig sind.</p>
+      </div>
+
+      <div class="grid grid--2">
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Synthetisch ist nicht echt</h3>
+            <p class="small">Alle Szenen, Klassen und Bewegungen stammen aus dem Simulator. Ein Ergebnis auf synthetischen Daten belegt keine Erkennung echter Notlagen. Aussagen zur realen Welt gibt es erst nach einem Feldtest.</p>
+          </div>
+        </article>
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Assistenz, keine Diagnose</h3>
+            <p class="small">Ein Hinweis nennt einen Grund und bittet hinzusehen. Das System alarmiert nicht selbstständig nach außen und steuert nichts ohne Freigabe.</p>
+          </div>
+        </article>
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Schwellen sind Vorführwerte</h3>
+            <p class="small">Score-Schwellen und die Sekundenzahl für Spurverlust sind für die Demo gewählt. Sie sind nicht für einen Einsatz am Strand geeignet.</p>
+          </div>
+        </article>
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Positionen sind Schätzungen</h3>
+            <p class="small">Die Triangulation rechnet mit Boxmitten und einer kleinen Basis. Bei 20 bis 70 m Beobachtungsdistanz ist eine 2,4-m-Basis für genaue Tiefenmessung oft zu klein.</p>
+          </div>
+        </article>
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Ältere Modellwerte</h3>
+            <p class="small">Die berichteten Werte des zeitlichen Videomodells gehören zu einem früheren Pilotdatensatz. Sie gelten nicht für die aktuellen Szenen und sind nicht mit ihnen vergleichbar.</p>
+          </div>
+        </article>
+        <article class="card limits">
+          <div class="card__body">
+            <h3>Wellenbewegung als Kurzschluss</h3>
+            <p class="small">Gischt und Wellenbewegung hängen in der Simulation mit den Klassen zusammen. Ein Modell kann diesen Zusammenhang nutzen, ohne die Person zu verstehen. Deshalb gehören Gegenbeispiele und Ablationen zur Auswertung.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="glossar" class="section" aria-labelledby="glossar-titel">
+      <div class="section__head">
+        <p class="eyebrow">Glossar</p>
+        <h2 id="glossar-titel">Begriffe</h2>
+      </div>
+      <dl class="deflist">
+        <dt>Wasserband</dt>
+        <dd>Der Bildausschnitt, in dem das Wasser liegt. Die Modelle und der Detektor arbeiten nur auf diesem Ausschnitt.</dd>
+        <dt>Seed</dt>
+        <dd>Die Zahl, aus der alle Zufallswerte einer Szene abgeleitet werden. Gleicher Seed, gleiche Szene.</dd>
+        <dt>Holdout</dt>
+        <dd>Testepisoden mit Bedingungen, die im Training nie vorkamen: höhere Wellen, anderes Licht, engeres Sichtfeld.</dd>
+        <dt>Spur</dt>
+        <dd>Eine Person, die der Tracker über mehrere Bilder hinweg verfolgt und mit einer festen ID versieht.</dd>
+        <dt>Hinweis</dt>
+        <dd>Eine Meldung an den Menschen mit Grund, zum Beispiel dass eine Spur seit einer bestimmten Zeit nicht sichtbar ist.</dd>
+        <dt>Lagefehler</dt>
+        <dd>Abstand zwischen geschätzter Position und der bekannten Position im Simulator.</dd>
+        <dt>IoU</dt>
+        <dd>Überlappung zweier Boxen von 0 bis 1. Ab 0,5 gilt eine Detektion in der Demo als Treffer auf eine Referenzbox.</dd>
+        <dt>Macro-F1</dt>
+        <dd>Mittelwert der F1-Werte aller Klassen. Jede Klasse zählt gleich, auch die seltene.</dd>
+      </dl>
+
+      <h3 style="margin-top: var(--space-8);">Weiterführende Dokumente</h3>
+      <ul class="list list--unordered" style="margin-top: var(--space-3);">
+        <li><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/PLAN.md">Technischer Masterplan</a> – Architektur und Begründung</li>
+        <li><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/ROADMAP.md">Roadmap</a> – Aufgaben, Abnahmekriterien und Nachweise</li>
+        <li><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/docs/decisions.md">Entscheidungen</a> – Festlegungen und offene Punkte</li>
+        <li><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/docs/data-schema.md">Datenschema</a> – Felder der Episoden und Labels</li>
+        <li><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/docs/camera-triangulation.md">Kamera und Triangulation</a> – Aufbau, Nutzen und Grenzen</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container app-footer__inner">
+      <p class="app-footer__note">
+        <span>Seewacht · Pipeline</span>
+        <span>Synthetische Szenen</span>
+      </p>
+      <p>Assistenz, keine Diagnose · keine automatische Alarmierung</p>
+    </div>
+  </footer>
+
+  <script>
+    /* The page lives in docs/ and in the built demo. Only show the demo link when it really exists next to it. */
+    (function () {
+      const link = document.getElementById('demo-link');
+      if (!link || location.protocol === 'file:') return;
+      fetch('index.html', { method: 'HEAD' })
+        .then((response) => {
+          if (response.ok) link.hidden = false;
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

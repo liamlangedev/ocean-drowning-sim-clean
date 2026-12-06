@@ -21,4 +21,4 @@ ml = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-ocean_sim = ["web/*.html", "web/*.css", "web/*.js"]
+ocean_sim = ["web/*.html", "web/*.css", "web/*.js", "ui/*.css", "ui/*.js", "ui/fonts/*"]

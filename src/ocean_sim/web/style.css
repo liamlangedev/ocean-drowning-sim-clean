@@ -1,1 +1,61 @@
-:root{color-scheme:dark;background:#101820;color:#edf5ff;font:16px system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}header{padding:2rem max(1rem,calc((100vw - 1150px)/2));background:#143142}header p{color:#83dee7;font-size:.8rem;letter-spacing:.15em}header h1{margin:.25em 0}main{margin:auto;max-width:1180px;padding:1rem}#filters{display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem}label{display:grid;gap:.35rem}select{padding:.45rem;border:1px solid #5f7987;border-radius:.3rem;background:#152a36;width:100%;min-width:7rem}.columns{display:grid;grid-template-columns:minmax(300px,1.6fr) minmax(295px,1fr);gap:1rem}.columns section{background:#172632;padding:1rem;border-radius:.7rem;min-width:0}#stage{position:relative}video{width:100%;display:block;background:#0a1118}#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#series{width:100%;max-width:100%}h2{font-size:1rem;margin:1.2rem 0 .5rem}h2:first-child{margin-top:0}#truth{color:#87e6ac}#score{color:#ffd283}#error{color:#ffafaf}#meta,#inspector p{color:#afc0ce;font-size:.9rem}@media(max-width:720px){.columns{grid-template-columns:1fr}}
+/* Replay dashboard - page layout only. Tokens, reset and components live in ../ui/. */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.stage--flush {
+  border-radius: 0;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.readout {
+  display: block;
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+
+.readout--truth {
+  border-left: 3px solid var(--c-ok);
+}
+
+.readout--score {
+  border-left: 3px solid var(--c-warn);
+}
+
+.series {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+}
+
+@media (max-width: 60rem) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}

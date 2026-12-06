@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-01). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  die lokale Wache verarbeitet jetzt auch eine einzelne MP4 ohne Simulatorlabels. Offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch, Live-Eingang und Feldtest.
+**Aktueller Projektstatus** (2026-12-06). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  die lokale Wache verarbeitet jetzt auch eine einzelne MP4 ohne Simulatorlabels. Seit dem 2026-12-06 nutzen alle Web-Oberflächen (Stranddemo, Wache, Replay) ein gemeinsames Designsystem unter `src/ocean_sim/ui`; `docs/pipeline.html` erklärt die Pipeline mit elf Stufen. Offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch, Live-Eingang und Feldtest.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -183,6 +183,20 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - Abnahme: Labels, Modellscore und Simulator-Wahrheit sind visuell unterscheidbar; UI bezeichnet Scores nicht als echte Notfalldiagnose.
 - Nachweis: Lokaler Browser-Check auf `127.0.0.1:8077`: Video abspielbar; Wechsel auf degradierte Ansicht 112 px, vier Akteure, getrennter GT-/Score-Bereich und Hinweis „keine Notfalldiagnose“.
 
+### 5.2a Einheitliches Designsystem für alle Oberflächen
+- Status: `[x]`
+- Aufgabe (Nutzerwunsch 2026-12-06): Stranddemo, Wache und Replay-Dashboard sollen dieselbe Oberfläche sprechen. Farben, Typografie, Abstände, Radien, Schatten und Bedienelemente kommen aus einer einzigen Quelle.
+- Umsetzung: `src/ocean_sim/ui/tokens.css` (Design-Tokens), `src/ocean_sim/ui/base.css` (Reset, Typografie, Layout, Komponenten), `src/ocean_sim/ui/ui.js` (DOM- und Format-Helfer), `src/ocean_sim/ui/fonts/` (Inter, OFL 1.1, aus `assets/fonts/` verschoben). `src/ocean_sim/ui.py` ist die einzige Allow-List für die statischen Dateien der lokalen Server. Die drei Oberflächen-Stylesheets enthalten nur noch Seitenlayout und keine Farbwerte mehr.
+- Abnahme: Jede Oberfläche lädt `tokens.css` und `base.css`; keine App-Stylesheet-Datei und kein Inline-Style enthält Farbliterale; Tokens decken alle in `base.css` verwendeten Eigenschaften ab; Unbekanntes unter `/ui/` wird mit 404 beantwortet.
+- Nachweis: `tests/test_ui.py` (6 Tests). Browser-Check aller drei Oberflächen auf 1440 px und 390 px: Stranddemo mit fünf Analyseschritten (Boxen, Tabelle, Positionskarte), Wache mit Spurverlust-Hinweis, Sprung zur letzten Sichtung, „Gesehen“ im Protokoll (`actions.json`), Replay mit Simulator-Wahrheit und Zeitreihe. Konsolenfehler: keine.
+
+### 5.2b Pipeline erklärt
+- Status: `[x]`
+- Aufgabe (Nutzerwunsch 2026-12-06): Eine Seite, die die komplette Pipeline visuell erklärt.
+- Umsetzung: `docs/pipeline.html` mit Flussdiagramm (drei Gruppen, elf Stufen), je Stufe einer Karte mit Eingabe, Ausgabe, Artefakt und SVG-Schema, einer Tabelle aller Artefakte, den drei Betriebsarten, den Grenzen und einem Glossar. Alle Grafiken sind Inline-SVG und folgen den Design-Tokens.
+- Abnahme: Die Seite wird von allen drei lokalen Servern ausgeliefert; im gebauten Demo-Ordner wird der Pfad auf `ui/` umgeschrieben; im Browser ohne Fehler und ohne horizontales Scrollen auf 390 px.
+- Nachweis: `tests/test_ui.py::test_pipeline_page_is_rewritten_for_a_served_site`, HTTP 200 für `/pipeline.html` in `tests/test_review.py` und `tests/test_pipeline.py`; Browser-Check auf 1440 px und 390 px.
+
 ### 5.3a Durchgängiger lokaler Vision-Lauf
 - Status: `[x]`
 - Priorität auf Nutzerwunsch: ein reproduzierbarer Durchlauf von Wasserband-Frames und Labels bis YOLOX, Tracking, Kurzbericht und optionalem Replay. Vorerst keine Optimierung der Trefferquote.
@@ -298,7 +312,7 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 - Teilergebnis für den verkleinerten Umfang ist die Replay-Demo mit neun Simulationen, drei festen Kameras und Trainingsbildern. Die Bildanalyse zeigt je Frame die Klassen und Sichtbarkeit aus der Simulation, die Position aus zwei oder drei Ansichten und verfügbare Modellvorhersagen. 27 Kameraclips mit 1280×402 px und 2.350 Boxen im Wasserband geprüft.
 - Aufgabe: Lokale Web-Konsole auf Basis von `dashboard.py`: Kamerabilder mit Boxen/IDs, Karte mit Badezone und Distanzringen, Personenliste nach Hinweisstufe, Buttons Quittieren / Einsatz / Fehlhinweis mit Log; sichtbare Ausfallmeldung.
 - Abnahme: HTTP-Tests für API und Log; Browser-Check mit Sim- und Real-Replay; Kennzeichnung „Assistenz, keine Diagnose“.
-- Nachweis:
+- Nachweis: Teilnachweis 2026-12-06: Die Konsole nutzt jetzt das gemeinsame Designsystem (5.2a) und liefert `/pipeline.html` aus. Browser-Check mit synthetischem MP4 und Stub-Detektor: Hinweis springt zur letzten Sichtung, Boxen für aktive Spur und letzte Sichtung sichtbar, „Gesehen“ erzeugt einen Eintrag in `actions.json`, Zähler wechselt auf „0 offen“. Real-Replay und Live-Eingang bleiben offen.
 
 ### 10.2 Live-Eingang und Laufzeit
 - Status: `[ ]`
@@ -397,6 +411,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-01 | Vision-Pipeline als Ein-Befehl-Lauf mit Kurzbericht und optionalem Replay. | `outputs/vision-demo/vision-report.json`, `outputs/vision-demo-resume.log`, 36 Tests. |
 
 | 2026-12-02 | Lokale MP4-Wache mit YOLOX, Spurverlust-Hinweisen, Zeitsprung und Entscheidungsprotokoll. | `scripts/watch_video.py`, `outputs/watch-replay/`, 41 Tests einschließlich kaputter Quelle und HTTP-Log. |
+
+| 2026-12-06 | Auf Nutzerwunsch: gemeinsames Designsystem für Stranddemo, Wache und Replay-Dashboard; Pipeline-Erklärseite mit Flussdiagramm und elf Stufen. | 5.2a, 5.2b; `src/ocean_sim/ui/`, `src/ocean_sim/ui.py`, `docs/pipeline.html`, `tests/test_ui.py`, Branch `ui/rework`. |
 
 ## Regeln zum Abhaken
 

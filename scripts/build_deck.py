@@ -465,7 +465,7 @@ def main():
         p.error('--auto-teachable and --output are required')
     data, meta, _ = collect(a.pilot, a.auto_teachable, a.output, a.calm, a.rough)
     media = a.output/'media'
-    shutil.copy(ROOT/'assets/fonts/InterVariable.woff2', media/'InterVariable.woff2')
+    shutil.copy(ROOT/'src/ocean_sim/ui/fonts/InterVariable.woff2', media/'InterVariable.woff2')
     sources = {}
     with TemporaryDirectory() as tmp:
         tmp = Path(tmp)

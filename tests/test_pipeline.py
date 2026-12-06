@@ -212,7 +212,8 @@ class PipelineTests(unittest.TestCase):
                 eid=json.loads(response.read())['episodes'][0]
                 for uri,headers,status in ((f'/api/episodes/{eid}/labels',{},200),
                     (f'/api/episodes/{eid}/video/C-M/clean',{'Range':'bytes=0-15'},206),
-                    (f'/api/episodes/{eid}/video/C-M/typo',{},404),('/app.js',{},200)):
+                    (f'/api/episodes/{eid}/video/C-M/typo',{},404),('/app.js',{},200),
+                    ('/ui/base.css',{},200),('/pipeline.html',{},200),('/ui/../pyproject.toml',{},404)):
                     c.request('GET',uri,headers=headers)
                     response=c.getresponse()
                     self.assertEqual(response.status,status)

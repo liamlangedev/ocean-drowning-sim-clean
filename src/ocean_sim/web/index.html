@@ -1,11 +1,94 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ocean Simulation · Replay</title><link rel="stylesheet" href="/style.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1f22">
+  <meta name="description" content="Lokales Replay einer synthetischen Episode mit Simulator-Wahrheit, gespeichertem Modellscore und Sichtbarkeitsverlauf.">
+  <title>Seewacht · Replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/tokens.css">
+  <link rel="stylesheet" href="/ui/base.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/ui/ui.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
 <body>
-<header><p>LABORWERKZEUG / SYNTHETISCHE DATEN</p><h1>Ocean Simulation Replay</h1><div>Dieses Replay ist keine Notfalldiagnose und kein Alarmsystem.</div></header>
-<main>
-<p id="error" role="alert" hidden></p>
-<section id="filters" aria-label="Auswahl"><label>Episode <select id="episode"></select></label><label>Kamera <select id="camera"></select></label><label>Video <select id="variant"><option value="clean">Original</option><option value="degraded">Degradiert</option><option value="overlay">Overlay-Datei</option></select></label><label>Akteur <select id="actor"></select></label></section>
-<div class="columns"><section><div id="stage"><video id="video" controls preload="metadata" playsinline></video><canvas id="overlay" aria-hidden="true"></canvas></div><p id="meta"></p></section>
-<section id="inspector"><h2>Simulator-Wahrheit</h2><output id="truth">—</output><h2>Gespeicherter Modellscore</h2><output id="score">—</output><h2>Sichtbarkeit &amp; Bewegung</h2><p>Grün: sichtbar. Blau: Kopfhöhe relativ zum Wasser (m). Linie: aktuelle Zeit.</p><canvas id="series" width="420" height="150" role="img" aria-label="Zeitverlauf der Sichtbarkeit und relativen Kopfhöhe"></canvas></section></div>
-</main><script type="module" src="/app.js"></script></body></html>
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="app-header">
+    <div class="container app-header__inner">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true">≈</span>
+        Seewacht
+        <span class="brand__sub">Replay</span>
+      </a>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <a class="nav__link" href="/pipeline.html">Pipeline</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="container">
+    <div class="section">
+      <div class="section__head">
+        <p class="eyebrow">Laborwerkzeug · synthetische Daten</p>
+        <h1 class="title">Ocean Simulation Replay</h1>
+        <p class="lead">Dieses Replay ist keine Notfalldiagnose und kein Alarmsystem.</p>
+      </div>
+
+      <p id="error" class="alert alert--danger" role="alert" hidden></p>
+
+      <section id="filters" class="card card--flat filters" aria-label="Auswahl">
+        <label class="field"><span class="label">Episode</span><select id="episode" class="select"></select></label>
+        <label class="field"><span class="label">Kamera</span><select id="camera" class="select"></select></label>
+        <label class="field"><span class="label">Video</span>
+          <select id="variant" class="select">
+            <option value="clean">Original</option>
+            <option value="degraded">Degradiert</option>
+            <option value="overlay">Overlay-Datei</option>
+          </select>
+        </label>
+        <label class="field"><span class="label">Akteur</span><select id="actor" class="select"></select></label>
+      </section>
+
+      <div class="columns">
+        <section class="card card--stage" aria-labelledby="bild">
+          <div class="card__head">
+            <h2 id="bild" class="card__title">Kamerabild</h2>
+            <span id="meta" class="mono"></span>
+          </div>
+          <div id="stage" class="stage stage--flush">
+            <video id="video" controls preload="metadata" playsinline aria-label="Ausgewählte Episode"></video>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+          </div>
+        </section>
+
+        <section id="inspector" class="card" aria-labelledby="wahrheit">
+          <div class="card__head">
+            <h2 id="wahrheit" class="card__title">Simulator-Wahrheit</h2>
+          </div>
+          <div class="card__body">
+            <output id="truth" class="readout readout--truth mono">—</output>
+            <h3>Gespeicherter Modellscore</h3>
+            <output id="score" class="readout readout--score mono">—</output>
+            <h3>Sichtbarkeit &amp; Bewegung</h3>
+            <p class="muted small">Grün: sichtbar. Blau: Kopfhöhe relativ zum Wasser (m). Linie: aktuelle Zeit.</p>
+            <canvas id="series" class="series" width="420" height="150" role="img" aria-label="Zeitverlauf der Sichtbarkeit und relativen Kopfhöhe"></canvas>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container app-footer__inner">
+      <p class="app-footer__note">
+        <span>Seewacht · Replay</span>
+        <span>Synthetische Episoden</span>
+      </p>
+      <p>Keine Notfalldiagnose · kein Alarmsystem</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -14,6 +14,7 @@ from ocean_sim.episode import check_episode, frame_fingerprint, replay_video
 from station_tracks import track_and_compare
 from ocean_sim.physics import water_render_box
 from ocean_sim.triangulate import episode_map
+from ocean_sim.ui import pipeline_page
 
 TITLES = ['Ruhige See', 'Bewegte Oberfläche', 'Schwimmen bei wenig Wind', 'Hoher Wellengang',
           'Sichtwechsel am Wellenkamm', 'Wassertreten in der Gruppe', 'Bewegung bei Seitenwellen', 'Verdeckung bei Dünung']
@@ -45,8 +46,10 @@ def build(output, pilot, package, extra, variants=None, *, provenance=None):
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         site = Path(tmp)/'site'
         shutil.copytree(ROOT/'src/ocean_sim/station_web', site)
-        for file in (ROOT/'assets/fonts').iterdir():
-            shutil.copyfile(file, site/file.name)
+        # Shared design system (tokens, components, font and licence) plus the pipeline explainer page.
+        shutil.copytree(ROOT/'src/ocean_sim/ui', site/'ui')
+        page, _ = pipeline_page()
+        (site/'pipeline.html').write_bytes(page)
         for file in episodes:
             meta = json.loads(file.read_text())
             seed = meta['seed']
