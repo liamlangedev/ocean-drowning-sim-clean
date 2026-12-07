@@ -72,6 +72,22 @@ class RuntimeManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "timestamps_s"):
             validate_manifest(invalid, root=root, decode=False)
 
+    def test_rejects_left_handed_camera_basis(self):
+        root, manifest = _fixture()
+        self.addCleanup(shutil.rmtree, root)
+        invalid = copy.deepcopy(manifest)
+        invalid["cameras"]["C-M"]["calibration"]["up"] = [0.0, -1.0, 0.0]
+        with self.assertRaisesRegex(ValueError, "handed"):
+            validate_manifest(invalid, root=root, decode=False)
+
+    def test_rejects_invalid_intrinsic_matrix(self):
+        root, manifest = _fixture()
+        self.addCleanup(shutil.rmtree, root)
+        invalid = copy.deepcopy(manifest)
+        invalid["cameras"]["C-M"]["calibration"]["intrinsics"][0][0] = 0.0
+        with self.assertRaisesRegex(ValueError, "intrinsics"):
+            validate_manifest(invalid, root=root, decode=False)
+
     def test_rejects_nonzero_distortion(self):
         root, manifest = _fixture()
         self.addCleanup(shutil.rmtree, root)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import math
 from pathlib import Path
 from typing import Protocol
 
@@ -57,8 +58,18 @@ class Engine:
         self.trackers: dict[str, Tracker] = {}
         self.tracker_options = dict(tracker_options or {})
         self.world_tracker = world_tracker or WorldTracker()
+        self._last_frame: int | None = None
+        self._last_timestamp: float | None = None
 
     def step(self, bundle: FrameBundle) -> FrameResult:
+        if type(bundle.index) is not int or bundle.index < 0:
+            raise ValueError("frame index must be a non-negative integer")
+        if type(bundle.timestamp_s) not in (int, float) or not math.isfinite(bundle.timestamp_s) or bundle.timestamp_s < 0:
+            raise ValueError("frame timestamp must be finite and non-negative")
+        if ((self._last_frame is not None and bundle.index <= self._last_frame)
+                or (self._last_timestamp is not None and bundle.timestamp_s <= self._last_timestamp)):
+            raise ValueError("frame indices and timestamps must be strictly increasing")
+        self._last_frame, self._last_timestamp = bundle.index, float(bundle.timestamp_s)
         detections, tracks = {}, {}
         camera = "<unknown>"
         try:
@@ -72,7 +83,7 @@ class Engine:
                     if len(row) != 5 or any(not isinstance(value, (int, float)) for value in row):
                         raise ValueError(f"{camera}: detector must return [x0,y0,x1,y1,score]")
                     x0, y0, x1, y1, score = map(float, row)
-                    if not all(map(__import__("math").isfinite, (x0, y0, x1, y1, score))) or not (0 <= score <= 1):
+                    if not all(map(math.isfinite, (x0, y0, x1, y1, score))) or not (0 <= score <= 1):
                         raise ValueError(f"{camera}: invalid detector output")
                     if not (0 <= x0 < x1 <= image.width and 0 <= y0 < y1 <= image.height):
                         raise ValueError(f"{camera}: detection outside image bounds")
@@ -87,7 +98,7 @@ class Engine:
         observations = []
         for camera, camera_tracks in tracks.items():
             for track in camera_tracks:
-                if track.frames_lost != 0:
+                if track.state != "confirmed" or track.frames_lost != 0:
                     continue
                 x0, y0, x1, y1 = track.box_xyxy_px
                 observations.append({

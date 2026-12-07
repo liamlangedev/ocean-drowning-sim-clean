@@ -141,6 +141,8 @@ Das Replay läuft auf <http://127.0.0.1:8080>. Es braucht weder Modelle noch Tra
 
 ## Blender-Pilot und Teachable Machine
 
+Für die neue, noch nicht abgenommene Rig-/Wasser-Qualitätsprobe siehe [V4-Renderabnahme](docs/render-quality-v4.md). Der normale Pilot verwendet weiterhin das bisherige Renderprofil.
+
 ```bash
 BLENDER="$(uv run --no-sync python -m ocean_sim.install_blender)"
 uv run --no-sync python -m ocean_sim.pipeline demo --blender "$BLENDER" --output outputs/demo

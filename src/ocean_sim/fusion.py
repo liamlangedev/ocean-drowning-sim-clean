@@ -91,8 +91,8 @@ def associate(observations: list[dict], cameras: dict, *, max_distance_m: float 
     contributes at most one measured track to each group; ambiguous matches remain
     separate rather than being merged.
     """
-    if max_distance_m <= 0:
-        raise ValueError("max_distance_m must be positive")
+    if type(max_distance_m) not in (int, float) or not math.isfinite(max_distance_m) or max_distance_m <= 0:
+        raise ValueError("max_distance_m must be finite and positive")
     projected = []
     for item in observations:
         camera = item.get("camera")
@@ -110,10 +110,25 @@ def associate(observations: list[dict], cameras: dict, *, max_distance_m: float 
             distance = min(math.dist(row["water_xy"], item["water_xy"]) for row in group)
             if distance <= max_distance_m:
                 candidates.append((distance, index))
-        if len(candidates) == 1:
+        plausible_same_camera = sum(
+            other["camera"] == item["camera"]
+            and math.dist(other["water_xy"], item["water_xy"]) <= max_distance_m
+            for other in projected
+        )
+        if len(candidates) == 1 and plausible_same_camera == 1:
             groups[candidates[0][1]].append(item)
         else:
             groups.append([item])
-    return [{"observations": group,
-             "position": locate([{"camera": row["camera"], "box_xyxy_px": row["box_xyxy_px"]} for row in group], cameras)}
-            for group in groups]
+    # Do not promote a close water-plane match to a global identity unless its
+    # independently measured rays triangulate to a plausible water-surface point.
+    accepted = []
+    for group in groups:
+        position = locate([{"camera": row["camera"], "box_xyxy_px": row["box_xyxy_px"]} for row in group], cameras)
+        if (position.get("method") == "triangulated" and len(position.get("views", [])) >= 2
+                and -0.5 <= position.get("xyz_m", [0, 0, float("inf")])[2] <= 3.5):
+            accepted.append({"observations": group, "position": position})
+        else:
+            accepted.extend({"observations": [row], "position": locate([{
+                "camera": row["camera"], "box_xyxy_px": row["box_xyxy_px"]
+            }], cameras)} for row in group)
+    return accepted

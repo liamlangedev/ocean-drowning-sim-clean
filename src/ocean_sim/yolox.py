@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 
 THRESHOLD = 0.10
+FRAME_INFERENCE_VERSION = 1
 MODEL_SHA = "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
 
 

@@ -32,6 +32,13 @@ class RuntimeEngineTests(unittest.TestCase):
         self.assertEqual(result["tracks"]["C-L"][0]["camera"], "C-L")
         self.assertEqual(result["tracks"]["C-R"][0]["camera"], "C-R")
 
+    def test_rejects_non_monotonic_frame_indices(self):
+        image = Image.new("RGB", (16, 16))
+        engine = Engine(ScriptedDetector())
+        engine.step(FrameBundle(2, 0.25, {"C-L": image.copy()}, {}))
+        with self.assertRaisesRegex(ValueError, "strictly increasing"):
+            engine.step(FrameBundle(2, 0.375, {"C-L": image.copy()}, {}))
+
     def test_detector_failure_is_an_error_not_empty_tracks(self):
         class Broken:
             def __call__(self, image, threshold):

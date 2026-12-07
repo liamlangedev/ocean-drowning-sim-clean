@@ -1,5 +1,9 @@
 # Entscheidungen und offene Punkte
 
+## Aktuelle M1–M3-Umsetzung
+
+Der Nutzer hat den isolierten MPFB-/MakeHuman-Download, das lokale Asset-Setup und kleine Renderproben ausdrücklich freigegeben (Antwort auf die konkrete Freigabeabfrage). Die frühere Installationssperre ist für diesen begrenzten Schritt aufgehoben; keine globale Blender-Installation, keine neue Datenproduktion und kein Training vor visueller Abnahme. Quellstand und Asset-Lizenzen werden separat geprüft, generierte Assets bleiben unter ignoriertem `outputs/`. M1 wird priorisiert; unabhängige M2/M3-Fixes werden in isolierten Arbeitskopien vorbereitet und nur vom Integrationsagenten auf `main` übernommen.
+
 ## Festgelegt
 
 | Thema | Entscheidung |

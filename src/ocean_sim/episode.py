@@ -241,17 +241,30 @@ def encode(frames, output, fps, crf):
                     '-crf',str(crf),'-movflags','+faststart',str(output)], check=True)
 
 
-def render(config, destination, *, blender='blender', engine='cycles', samples=4, keep_frames=False, media_profile='video'):
+def render(config, destination, *, blender='blender', engine='cycles', samples=4, keep_frames=False,
+           media_profile='video', timeout_s=None, recipe=None):
     cfg = load(config) if not isinstance(config, dict) else validate(config)
+    if timeout_s is not None and (type(timeout_s) not in (int,float) or not math.isfinite(timeout_s) or timeout_s <= 0):
+        raise ValueError('timeout_s muss positiv und endlich sein')
     if media_profile not in ('video', 'water-frames'):
         raise ValueError('Unbekanntes Medienprofil')
     water_only = media_profile == 'water-frames'
+    quality = None
+    if recipe is not None:
+        from .rendering.recipe import check_budget, resolve_recipe
+        if engine not in ('cycles', 'eevee') or not water_only:
+            raise ValueError('V4 is an explicit Blender water-frames quality preview')
+        recipe = Path(recipe).resolve()
+        quality = resolve_recipe(recipe, root=SCRIPT.parents[1])
+        check_budget(quality['recipe'], cfg, samples)
+        timeout_s = 600 if timeout_s is None else min(timeout_s, 600)
     destination = Path(destination).resolve()
     if destination.exists():
         meta = check_episode(destination)
         expected_engine = {'cycles':'CYCLES','eevee':'BLENDER_EEVEE','preview':'RASTER_PREVIEW'}[engine]
         if (meta['config_sha256'] != digest(cfg) or meta['engine'] != expected_engine or
-                meta['samples'] != (1 if engine == 'preview' else samples) or meta.get('media_profile', 'video') != media_profile):
+                meta['samples'] != (1 if engine == 'preview' else samples) or meta.get('media_profile', 'video') != media_profile or
+                meta.get('render_recipe_sha256') != (quality['fingerprint'] if quality else None)):
             raise ValueError(f'{destination}: bereits vorhanden, aber andere Parameter')
         return meta, False
     if samples < 1:
@@ -269,13 +282,18 @@ def render(config, destination, *, blender='blender', engine='cycles', samples=4
         else:
             with log.open('w',encoding='utf-8') as stream:
                 try:
-                    subprocess.run([blender,'-b','--factory-startup','--python-exit-code','1','-t',os.environ.get('OCEAN_BLENDER_THREADS','0'),'--python',str(SCRIPT),
+                    subprocess.run([blender,'-b','--factory-startup','--disable-autoexec','--python-exit-code','1','-t',os.environ.get('OCEAN_BLENDER_THREADS','0'),'--python',str(SCRIPT),
                                     '--',str(root/'config.json'),str(root),'--engine',engine,'--samples',str(samples),
-                                    *(['--water-frames'] if water_only else [])],
-                                   stdout=stream,stderr=subprocess.STDOUT,check=True)
+                                    *(['--water-frames'] if water_only else []),
+                                    *(['--recipe',str(recipe)] if recipe is not None else [])],
+                                   stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=timeout_s)
+                except subprocess.TimeoutExpired as exc:
+                    raise RuntimeError(f'Blender-Zeitlimit von {timeout_s} s erreicht, siehe {log}') from exc
                 except (OSError,subprocess.CalledProcessError) as exc:
                     raise RuntimeError(f'Blender fehlgeschlagen, siehe {log}') from exc
         meta, rows = read_episode(root)
+        if quality and meta.get('render_recipe_sha256') != quality['fingerprint']:
+            raise ValueError('V4 recipe/asset changed during render')
         if water_only:
             meta.update(media_profile=media_profile, labels_sha256=sha256(root/meta['labels']),
                         images={cam: {'sha256': [sha256(root/frame_path(cam, i)) for i in range(cfg['frames'])]} for cam in CAMERAS},

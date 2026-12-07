@@ -31,6 +31,28 @@ class WorldAssociationTests(unittest.TestCase):
                            self.cameras, max_distance_m=0.1)
         self.assertEqual(len(groups), 2)
 
+    def test_geometrically_inconsistent_close_pair_stays_unassociated(self):
+        first = (0.0, 0.0, 0.0)
+        second = (1.0, 0.0, 0.0)
+        groups = associate([self._obs("C-L", 1, first), self._obs("C-R", 2, second)],
+                           self.cameras, max_distance_m=2.0)
+        self.assertEqual(len(groups), 2)
+        self.assertTrue(all(len(group["observations"]) == 1 for group in groups))
+
+    def test_ambiguous_cross_camera_matches_are_kept_separate(self):
+        person_a = (0.0, 0.0, 0.0)
+        person_b = (0.08, 0.0, 0.0)
+        # One C-L track is equally plausible for either C-R track; association
+        # must not pick a camera-order-dependent identity.
+        groups = associate([self._obs("C-L", 1, person_a), self._obs("C-R", 2, person_a),
+                            self._obs("C-R", 3, person_b)], self.cameras, max_distance_m=1.0)
+        self.assertEqual(len(groups), 3)
+        self.assertTrue(all(len(group["observations"]) == 1 for group in groups))
+
+    def test_rejects_invalid_association_threshold(self):
+        with self.assertRaises(ValueError):
+            associate([], self.cameras, max_distance_m=float("nan"))
+
     def test_same_camera_observations_do_not_merge(self):
         groups = associate([self._obs("C-M", 1, (0, 0, 0)), self._obs("C-M", 2, (0.1, 0, 0))], self.cameras)
         self.assertEqual(len(groups), 2)

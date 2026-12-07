@@ -14,6 +14,12 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from ocean_sim.config import digest, dump, load
 from ocean_sim.physics import Actor, Ocean, cameras, cropped_camera, in_image, project, roi_points, water_render_box
+from ocean_sim.rendering.human import apply_pose, load_human
+from ocean_sim.rendering.materials import wet_swimwear
+from ocean_sim.rendering.motion import load_motion, sample_motion
+from ocean_sim.rendering.recipe import appearance_parameters, check_budget, resolve_recipe
+
+MOTION_NAMES = dict(swimming='crawl', treading_safe='treading', active_drowning='irregular', passive_drowning='floating')
 
 
 def material(name, color, roughness=.55, specular=.3):
@@ -99,7 +105,7 @@ def wave_weight(x, y):
     return 1 - k*k*(3-2*k)
 
 
-def water_mesh():
+def water_mesh(*, v4=False):
     far = (1.2, 2.6, 4.5, 7, 10, 14, 20, 30, 45, 70, 120, 250, 600, 1500, 4000)
     xs, ys = axis(DENSE[0], DENSE[1], .2, far), axis(DENSE[2], DENSE[3], .2, far)
     verts = [(x, y, 0) for y in ys for x in xs]
@@ -134,7 +140,7 @@ def water_mesh():
         noise.inputs['Roughness'].default_value = .55
         links.new(mapping.outputs['Vector'], noise.inputs['Vector'])
         bump = nodes.new('ShaderNodeBump')
-        bump.inputs['Strength'].default_value = strength
+        bump.inputs['Strength'].default_value = strength * (.72 if v4 else 1)
         bump.inputs['Distance'].default_value = distance
         links.new(noise.outputs['Fac'], bump.inputs['Height'])
         if bump_in is not None:
@@ -147,7 +153,7 @@ def water_mesh():
     view = nodes.new('ShaderNodeCameraData')
     far_rough = nodes.new('ShaderNodeMapRange')
     far_rough.inputs['From Min'].default_value, far_rough.inputs['From Max'].default_value = 25, 900
-    far_rough.inputs['To Min'].default_value, far_rough.inputs['To Max'].default_value = .035, .16
+    far_rough.inputs['To Min'].default_value, far_rough.inputs['To Max'].default_value = (.055, .19) if v4 else (.035, .16)
     links.new(view.outputs['View Distance'], far_rough.inputs['Value'])
     links.new(far_rough.outputs['Result'], surface.inputs['Roughness'])
     surface.inputs['IOR'].default_value = 1.333
@@ -181,7 +187,7 @@ def water_mesh():
     links.new(final.outputs['Shader'], out.inputs['Surface'])
     absorb = nodes.new('ShaderNodeVolumeAbsorption')
     absorb.inputs['Color'].default_value = (.12, .52, .55, 1)
-    absorb.inputs['Density'].default_value = 2.4
+    absorb.inputs['Density'].default_value = 2.9 if v4 else 2.4
     scatter = nodes.new('ShaderNodeVolumeScatter')
     scatter.inputs['Color'].default_value = (.1, .55, .55, 1)
     scatter.inputs['Density'].default_value = .16
@@ -318,38 +324,72 @@ def splash(actor):
     return disc, amount, noise
 
 
-def visibility(scene, camera, parts, ocean, t, deps):
-    pixels = []
-    total = outside = blocked = underwater = 0
-    center = camera['center']
-    allowed = frozenset(part.as_pointer() for part in parts)
+def mesh_samples(parts, deps, *, ray_budget=3072):
+    """Evaluated world coordinates; full projection, bounded ray-cast samples."""
+    if type(ray_budget) is not int or ray_budget < 1:
+        raise ValueError('ray_budget must be a positive integer')
+    points = []
     for part in parts:
-        world = part.matrix_world
-        for vec in part.data.vertices:
-            point = world @ vec.co
-            total += 1
-            uv = project(camera, point)
-            if not in_image(camera, uv):
-                outside += 1
-                continue
-            if point.z < ocean.surface(point.x, point.y, t)[0][2] - .012:
-                underwater += 1
-                continue
-            ray = point - Vector(center)
-            hit, at, _, _, obj, _ = scene.ray_cast(deps, Vector(center), ray.normalized(), distance=ray.length+.025)
-            if hit and obj.original.as_pointer() in allowed and (at-point).length < .045:
-                pixels.append(uv)
-            else:
-                blocked += 1
-    bbox = None
-    if len(pixels) > 1:
-        u, v = zip(*pixels)
-        if max(u) - min(u) >= .5 and max(v) - min(v) >= .5:
-            bbox = [min(u), min(v), max(u), max(v)]
+        evaluated = part.evaluated_get(deps)
+        mesh = evaluated.to_mesh()
+        try:
+            points.extend(evaluated.matrix_world @ v.co for v in mesh.vertices)
+        finally:
+            evaluated.to_mesh_clear()
+    if not points:
+        raise ValueError('No evaluated mesh vertices')
+    # The full mesh is retained for the unoccluded projected extent; the ordered
+    # subset is deterministic and only bounds the expensive visibility rays.
+    stride = max(1, math.ceil(len(points) / ray_budget))
+    return points, stride
+
+
+def _bounds(pixels, minimum):
+    if len(pixels) < 2:
+        return None
+    u, v = zip(*pixels)
+    x0, y0, x1, y1 = min(u), min(v), max(u), max(v)
+    if x1 - x0 >= minimum and y1 - y0 >= minimum:
+        return [x0, y0, x1, y1]
+    return None
+
+
+def visibility(scene, camera, parts, ocean, t, deps, *, samples=None):
+    pixels = []
+    outside = blocked = underwater = 0
+    center = Vector(camera['center'])
+    allowed = frozenset(part.as_pointer() for part in parts)
+    extent = None
+    if samples is None:
+        # Preserve historical V3 sampling to keep existing baselines comparable.
+        points = [part.matrix_world @ v.co for part in parts for v in part.data.vertices]
+    else:
+        full, stride = samples
+        extent = _bounds([uv for point in full if (uv := project(camera, point)) is not None], 1e-9)
+        points = full[::stride]
+    for point in points:
+        uv = project(camera, point)
+        if not in_image(camera, uv):
+            outside += 1
+            continue
+        if point.z < ocean.surface(point.x, point.y, t)[0][2] - .012:
+            underwater += 1
+            continue
+        ray = point - center
+        hit, at, _, _, obj, _ = scene.ray_cast(deps, center, ray.normalized(), distance=ray.length+.025)
+        if hit and obj.original.as_pointer() in allowed and (at-point).length < .045:
+            pixels.append(uv)
+        else:
+            blocked += 1
+    bbox = _bounds(pixels, .5)
+    total = len(points)
     reason = 'visible' if bbox else ('out_of_frame' if outside == total else 'occluded_or_submerged')
-    return {'bbox_xyxy_px': bbox, 'visible': bbox is not None, 'visibility': reason,
-            'sample_counts': {'total': total, 'visible': len(pixels), 'outside': outside,
-                              'underwater': underwater, 'blocked': blocked}}
+    result = {'bbox_xyxy_px': bbox, 'visible': bbox is not None, 'visibility': reason,
+              'sample_counts': {'total': total, 'visible': len(pixels), 'outside': outside,
+                                'underwater': underwater, 'blocked': blocked}}
+    if samples is not None:
+        result.update(projected_extent_xyxy_px=extent, label_method='sampled-surface-v1')
+    return result
 
 
 def main():
@@ -358,12 +398,22 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--engine', choices=['cycles','eevee'], default='cycles')
     parser.add_argument('--samples', type=int, default=4)
+    parser.add_argument('--recipe', type=Path, help='Explicit V4 quality recipe')
     output_mode = parser.add_mutually_exclusive_group()
     output_mode.add_argument('--still', help='Nur Vorschau: KAMERA[@FRAME] als PNG rendern (Labels unvollständig)')
     output_mode.add_argument('--closeup', help='Präsentation: KAMERA:x0,y0,x1,y1:FAKTOR rendert nur diesen Bildausschnitt aller Frames in FAKTOR-facher Auflösung')
     output_mode.add_argument('--water-frames', action='store_true', help='Nur Wasserband rendern, mit angepasster Kalibrierung')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     cfg = load(args.config)
+    quality = None
+    motions = {}
+    humans = []
+    if args.recipe is not None:
+        if not args.water_frames:
+            parser.error('--recipe requires --water-frames')
+        quality = resolve_recipe(args.recipe, root=Path(__file__).resolve().parents[1])
+        check_budget(quality['recipe'], cfg, args.samples)
+        motions = {name: load_motion(path) for name, path in quality['motions'].items()}
     out = args.output
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -465,8 +515,18 @@ def main():
         raise ValueError(f'ROI/Projektionsprüfung fehlgeschlagen: {projection}')
     ocean = Ocean(cfg)
     actors = [Actor(cfg, i) for i in range(len(cfg['actors']))]
-    rigs = [rig(actor) for actor in actors]
-    mesh, positions, ripples, whitecaps = water_mesh()
+    if quality is None:
+        rigs = [rig(actor) for actor in actors]
+    else:
+        for index, actor in enumerate(actors):
+            style = appearance_parameters((cfg['seed'] << 8) + index)
+            human = load_human(quality['asset'], actor.id, scale=style['body_scale'][2])
+            tone = style['skin_tone']
+            fabric = colorsys.hsv_to_rgb(style['clothing_tone'], .66, .29)
+            wet_swimwear(human, skin_rgb=(.65*tone, .40*tone, .27*tone), fabric_rgb=fabric)
+            humans.append(human)
+        rigs = [(human.root, (), (), human.parts) for human in humans]
+    mesh, positions, ripples, whitecaps = water_mesh(v4=quality is not None)
     weights = [wave_weight(x, y) for x, y, _ in positions]
     # Whitecaps only appear in rougher seas.
     whitecaps.inputs['From Min'].default_value = max(.6, .84 - .4*cfg['wave']['amplitude'])
@@ -477,6 +537,11 @@ def main():
                 'projection':projection, 'cameras':views, 'labels':'labels.jsonl', 'videos':{},
                 'conditions':{'wave_amplitude':cfg['wave']['amplitude'], 'light_energy':light['energy'],
                               'distance_m':cfg['camera']['distance'], 'fov_degrees':cfg['camera']['fov_degrees']}}
+    if quality is not None:
+        metadata.update(asset_version=quality['recipe']['asset_version'],
+                        render_recipe_sha256=quality['fingerprint'], human_asset_sha256=quality['asset_sha256'],
+                        motion_sha256=quality['motion_sha256'], label_visibility=quality['recipe']['label_visibility'],
+                        quality_status='preview_unapproved')
     frames = range(cfg['frames'])
     if args.still:
         name, _, index = args.still.partition('@')
@@ -504,10 +569,16 @@ def main():
             for noise, speed in ripples:
                 noise.inputs['W'].default_value = cfg['seed'] % 991 + speed*t
             tracks = []
-            for actor, (root, arms, legs, parts) in zip(actors, rigs):
+            for index, (actor, (root, arms, legs, parts)) in enumerate(zip(actors, rigs)):
                 sample = actor.sample(ocean,t)
-                root.location = sample['world_xyz_gt']
-                root.rotation_euler = sample['orientation_xyz_rad']
+                if quality is None:
+                    root.location = sample['world_xyz_gt']
+                    root.rotation_euler = sample['orientation_xyz_rad']
+                else:
+                    motion = motions[MOTION_NAMES[actor.label]]
+                    phase = t*actor.cadence + motion['period_s'] * (actor.phase / math.tau)
+                    pose = {name: (w,x,y,z) for name, (x,y,z,w) in sample_motion(motion, phase).items()}
+                    apply_pose(humans[index], pose, sample['world_xyz_gt'], sample['orientation_xyz_rad'])
                 for side, (shoulder,elbow), (hip,knee), angle in zip((-1,1), arms, legs, sample['arm_angles']):
                     label=actor.label
                     if actor.profile == 'breaststroke':
@@ -550,9 +621,10 @@ def main():
                 noise.inputs['W'].default_value = t*2.3 + actor.phase
             bpy.context.view_layer.update()
             deps = bpy.context.evaluated_depsgraph_get()
+            sampled = [None if quality is None else mesh_samples(parts, deps) for _, _, _, parts in rigs]
             for name, data in views.items():
-                for track, (_, _, _, parts) in zip(tracks, rigs):
-                    track['views'][name] = visibility(scene, data, parts, ocean, t, deps)
+                for track, (_, _, _, parts), points in zip(tracks, rigs, sampled):
+                    track['views'][name] = visibility(scene, data, parts, ocean, t, deps, samples=points)
                 scene.camera = objects[name]
                 if args.water_frames:
                     x0, y0, x1, y1 = data['render_box_xyxy_px']

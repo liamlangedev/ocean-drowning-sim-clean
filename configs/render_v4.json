@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "asset_version": "coast-human-v4",
+  "human_asset_id": "human-v4",
+  "human_registry": "outputs/assets/human-v4/registry.json",
+  "motion_library": "configs/motions",
+  "water_profile": "coastal-v4",
+  "label_visibility": "sampled-surface-v1",
+  "quality_approved": false,
+  "budgets": {
+    "max_cameras": 3,
+    "max_frames": 32,
+    "max_samples": 8
+  }
+}

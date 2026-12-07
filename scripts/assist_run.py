@@ -11,8 +11,10 @@ from ocean_sim.runtime.source import FrameSource
 from ocean_sim.yolox import MODEL_SHA, THRESHOLD, PersonDetector
 
 
-def run(source: FrameSource, weights: str | Path, output: str | Path, *, threshold: float = THRESHOLD,
+def run(source: FrameSource | str | Path, weights: str | Path, output: str | Path, *, threshold: float = THRESHOLD,
         detector=None) -> list[FrameResult]:
+    if not isinstance(source, FrameSource):
+        source = FrameSource(source)
     detector = detector if detector is not None else PersonDetector(weights)
     results = Engine(detector, threshold=threshold).run(source)
     save_results(results, output)

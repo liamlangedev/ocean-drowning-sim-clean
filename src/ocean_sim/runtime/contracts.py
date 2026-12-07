@@ -48,6 +48,25 @@ def _matrix(value: Any, rows: int, cols: int, path: str) -> None:
         _vector(row, cols, f"{path}[{index}]")
 
 
+def _basis(calibration: dict, path: str) -> None:
+    vectors = [calibration[name] for name in ("forward", "right", "up")]
+    norms = [math.sqrt(sum(value * value for value in vector)) for vector in vectors]
+    if any(norm < 1e-6 for norm in norms):
+        raise _error(path, "camera basis vectors must be non-zero")
+    normalized = [[value / norm for value in vector] for vector, norm in zip(vectors, norms, strict=True)]
+    for index in range(3):
+        for other in range(index + 1, 3):
+            if abs(sum(a * b for a, b in zip(normalized[index], normalized[other], strict=True))) > 1e-4:
+                raise _error(path, "camera basis must be orthogonal")
+    handedness = sum(normalized[0][axis] * (normalized[1][(axis + 1) % 3] * normalized[2][(axis + 2) % 3]
+                                              - normalized[1][(axis + 2) % 3] * normalized[2][(axis + 1) % 3])
+                      for axis in range(3))
+    determinant = handedness
+    # Runtime camera axes follow the project convention: right × up = -forward.
+    if abs(determinant + 1.0) > 1e-4:
+        raise _error(path, "camera basis must be orthonormal and right-handed in project convention")
+
+
 def _sha256(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -108,13 +127,24 @@ def validate_manifest(data: Any, *, root: str | Path | None = None, decode: bool
         size = calibration["size"]
         if not isinstance(size, list) or len(size) != 2 or any(type(v) is not int or v <= 0 for v in size):
             raise _error(f"cameras.{camera}.calibration.size", "positive integer width and height required")
-        _matrix(calibration["intrinsics"], 3, 3, f"cameras.{camera}.calibration.intrinsics")
+        intrinsics = calibration["intrinsics"]
+        intrinsics_path = f"cameras.{camera}.calibration.intrinsics"
+        _matrix(intrinsics, 3, 3, intrinsics_path)
+        fx, skew, cx = intrinsics[0]
+        lower_skew, fy, cy = intrinsics[1]
+        bottom = intrinsics[2]
+        if (fx <= 0 or fy <= 0 or abs(skew) > 1e-9 or abs(lower_skew) > 1e-9
+                or any(abs(actual - expected) > 1e-9 for actual, expected in zip(bottom, (0.0, 0.0, 1.0), strict=True))):
+            raise _error(intrinsics_path, "valid pinhole K requires positive focal lengths and canonical last row")
+        if not (0 <= cx < size[0] and 0 <= cy < size[1]):
+            raise _error(intrinsics_path, "principal point must lie inside calibrated image")
         distortion = calibration["distortion"]
         _vector(distortion, 5, f"cameras.{camera}.calibration.distortion")
         if any(value != 0.0 for value in distortion):
             raise _error(f"cameras.{camera}.calibration.distortion", "only zero distortion is supported")
         for field in ("center", "forward", "right", "up"):
             _vector(calibration[field], 3, f"cameras.{camera}.calibration.{field}")
+        _basis(calibration, f"cameras.{camera}.calibration.basis")
         frames, hashes = entry["frames"], entry["sha256"]
         if not isinstance(frames, list) or len(frames) != len(times):
             raise _error(f"cameras.{camera}.frames", "one frame per timestamp required")
