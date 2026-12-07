@@ -58,3 +58,36 @@ class PersonDetector:
             if box[2] > box[0] and box[3] > box[1]:
                 detections.append([*box, round(scores[index], 4)])
         return detections
+
+
+class TiledPersonDetector:
+    """Opt-in overlapping image crops for small people, with frame-local NMS."""
+
+    def __init__(self, detector, *, size: int):
+        if type(size) is not int or not 256 <= size <= 640:
+            raise ValueError('YOLOX tile size must be an integer in [256, 640]')
+        self.detector = detector
+        self.size = size
+
+    def __call__(self, frame, threshold: float = THRESHOLD) -> list[list[float]]:
+        from PIL.Image import Image
+
+        from .detect import nms, tiles
+
+        if not isinstance(frame, Image):
+            raise TypeError('YOLOX tiling expects a PIL image')
+        w, h = frame.size
+        if w <= self.size and h <= self.size:
+            return self.detector(frame, threshold)
+        # Bound the input before allocating a grid proportional to image size.
+        if max(w, h) > 16 * self.size:
+            raise ValueError('YOLOX tile budget exceeded')
+        offsets = tiles(w, h, self.size, .25)
+        if len(offsets) > 16:
+            raise ValueError('YOLOX tile budget exceeded')
+        found = []
+        for x, y in offsets:
+            tile = frame.crop((x, y, min(x + self.size, w), min(y + self.size, h)))
+            found.extend([x0 + x, y0 + y, x1 + x, y1 + y, score]
+                         for x0, y0, x1, y1, score in self.detector(tile, threshold))
+        return nms(found, .45)

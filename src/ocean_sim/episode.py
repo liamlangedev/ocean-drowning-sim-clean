@@ -361,6 +361,8 @@ def main():
     r.add_argument('--config',default='configs/scene_defaults.json')
     r.add_argument('--output',type=Path,default=Path('outputs/demo'))
     render_args(r)
+    r.add_argument('--recipe', type=Path, help='Explizites V4-Rezept für eine Blender-Wasserband-Vorschau')
+    r.add_argument('--timeout-s', type=float, help='Zeitlimit des Blender-Prozesses in Sekunden')
     c = sub.add_parser('validate')
     c.add_argument('episode',type=Path)
     c.add_argument('--decode',action='store_true')
@@ -371,7 +373,9 @@ def main():
     v.add_argument('--width', type=int, help='Optionale gerade Breite für einen kleineren Replay-Proxy')
     args = parser.parse_args()
     if args.command == 'render':
-        meta, created = render(args.config,args.output,blender=args.blender,engine=args.engine,samples=args.samples,media_profile=args.media_profile)
+        meta, created = render(args.config, args.output, blender=args.blender, engine=args.engine,
+                               samples=args.samples, media_profile=args.media_profile,
+                               recipe=args.recipe, timeout_s=args.timeout_s)
         print(f"{meta['episode_id']}: {'gerendert' if created else 'validiert (Resume)'}; {meta['elapsed_seconds']} s")
     elif args.command == 'replay':
         check_episode(args.episode)
