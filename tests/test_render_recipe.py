@@ -63,6 +63,18 @@ class RenderRecipeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_approval(approval, '0' * 64)
 
+    def test_foam_ablation_is_boolean_and_fingerprinted(self):
+        with self.assertRaisesRegex(ValueError, 'foam_enabled'):
+            validate_recipe(self.root, dict(self.recipe, foam_enabled='false'))
+        self.assertNotEqual(recipe_fingerprint(self.root, dict(self.recipe, foam_enabled=True)),
+                            recipe_fingerprint(self.root, dict(self.recipe, foam_enabled=False)))
+
+    def test_material_profile_is_explicit_and_fingerprinted(self):
+        with self.assertRaisesRegex(ValueError, 'material_profile'):
+            validate_recipe(self.root, dict(self.recipe, material_profile='inexistent'))
+        self.assertNotEqual(recipe_fingerprint(self.root, self.recipe), recipe_fingerprint(
+            self.root, dict(self.recipe, material_profile='mpfb-uv-swimwear-v1')))
+
 
 if __name__ == '__main__':
     unittest.main()

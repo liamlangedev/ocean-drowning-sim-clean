@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 PIN = 'd0a32e57a7f915cb2f2b95410e2117648c7bbb7e'
+SKIN_MASKS = ('face', 'lips', 'eyelids')
 
 
 def main():
@@ -18,6 +19,7 @@ def main():
     p.add_argument('--mpfb', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--project-root', type=Path, help='Emit a local asset registry relative to this root')
+    p.add_argument('--skin-masks', action='store_true', help='Pack the pinned MPFB UV masks')
     args = p.parse_args(sys.argv[sys.argv.index('--')+1:])
     source, output = args.mpfb.resolve(), args.output.resolve()
     registry_path = (output/'human.blend').relative_to(args.project_root.resolve()).as_posix() if args.project_root else None
@@ -71,6 +73,17 @@ def main():
     armature['source_revision'] = PIN
     armature['asset_license_id'] = 'CC0-1.0'
     output.mkdir(parents=True)
+    skin_masks = {}
+    if args.skin_masks:
+        for region in SKIN_MASKS:
+            path = source/'src/mpfb/data/textures'/f'mpfb_{region}.jpg'
+            image = bpy.data.images.load(str(path))
+            image.name = 'MPFB UV '+region
+            image.colorspace_settings.name = 'Non-Color'
+            image.pack()
+            # Bind the packed data to the appended mesh, not only the source scene.
+            human[f'uv_mask_{region}'] = image
+            skin_masks[region] = hashlib.sha256(path.read_bytes()).hexdigest()
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(output/'human.blend'))
     file_hash = hashlib.sha256((output/'human.blend').read_bytes()).hexdigest()
@@ -81,6 +94,8 @@ def main():
                   'height_m': height, 'head_anchor_m': list(anchor),
                   'licenses_sha256': {name: hashlib.sha256((source/name).read_bytes()).hexdigest()
                                      for name in ('LICENSE.md', 'LICENSE.CODE.md', 'LICENSE.ASSETS.md')}}
+    if skin_masks:
+        provenance['packed_mpfb_uv_masks_sha256'] = skin_masks
     (output/'provenance.json').write_text(json.dumps(provenance, indent=2)+'\n')
     if registry_path is not None:
         entry = {'id': 'human-v4', 'source': provenance['source']+'/tree/'+PIN,

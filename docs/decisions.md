@@ -6,6 +6,10 @@ Der Nutzer hat den isolierten MPFB-/MakeHuman-Download, das lokale Asset-Setup u
 
 ## Festgelegt
 
+**M1-Iteration Coastal:** Das geprüfte MPFB-Rig bleibt erhalten. Die neue Körperraum-Bewegungsbibliothek und Gischt aus der gerenderten Handpose werden opt-in getestet; Standardrenderer, Kamera-Setup und Szenenwahrheit bleiben unverändert. Der Vorher/Nachher-Vergleich hat identische Kamera-/Renderparameter. Synthetische Bewegungsverbesserung am Rig ist kein Nachweis besserer Erkennung. Ergebnisse und offene Abnahme stehen in [V4-Renderabnahme](render-quality-v4.md).
+
+**M1-Optik:** Gepackte CC0-UV-Masken des bereits geprüften MPFB-Quellstands und ein eigenständiges, mit dem vorhandenen Rig deformiertes Kleidungsmesh ersetzen im neuen Rezept den rein eingefärbten Körper. Die Nahaufnahme ist nur eine optische Prüfansicht; die reguläre Dreikamera-Kalibrierung und das Verfahren der Stichprobenlabels bleiben maßgeblich. Keine automatisierte Freigabe.
+
 | Thema | Entscheidung |
 |---|---|
 | Anwendungsdomäne | Synthetische Meeresszenen, Kueste als Kamerastandort |

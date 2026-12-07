@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: python -m pip install uv==0.13.9 && uv sync --locked
+      - run: python -m pip install uv==0.13.9 && uv sync --locked --group test --extra inference
       - run: uv run --no-sync python -m unittest discover -s tests -v
       - run: uv run --no-sync python -m ocean_sim.pipeline pilot --engine preview --count 8 --frames 18 --small --output outputs/ci-preview
       - uses: actions/upload-artifact@v4

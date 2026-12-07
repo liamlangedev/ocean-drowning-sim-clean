@@ -14,6 +14,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from ocean_sim.config import digest, dump, load
 from ocean_sim.physics import Actor, Ocean, cameras, cropped_camera, in_image, project, roi_points, water_render_box
+from ocean_sim.rendering.contact import hand_contact
 from ocean_sim.rendering.human import apply_pose, load_human
 from ocean_sim.rendering.materials import wet_swimwear
 from ocean_sim.rendering.motion import load_motion, sample_motion
@@ -105,7 +106,7 @@ def wave_weight(x, y):
     return 1 - k*k*(3-2*k)
 
 
-def water_mesh(*, v4=False):
+def water_mesh(*, v4=False, foam_enabled=True):
     far = (1.2, 2.6, 4.5, 7, 10, 14, 20, 30, 45, 70, 120, 250, 600, 1500, 4000)
     xs, ys = axis(DENSE[0], DENSE[1], .2, far), axis(DENSE[2], DENSE[3], .2, far)
     verts = [(x, y, 0) for y in ys for x in xs]
@@ -169,7 +170,7 @@ def water_mesh(*, v4=False):
     cap_ramp = nodes.new('ShaderNodeMapRange')
     cap_ramp.name = 'whitecap threshold'
     cap_ramp.inputs['From Max'].default_value = .86
-    cap_ramp.inputs['To Max'].default_value = .85
+    cap_ramp.inputs['To Max'].default_value = .85 if foam_enabled else 0
     links.new(caps.outputs['Fac'], cap_ramp.inputs['Value'])
     foam = nodes.new('ShaderNodeBsdfDiffuse')
     foam.inputs['Color'].default_value = (.8, .84, .86, 1)
@@ -265,13 +266,13 @@ def coastline(seed):
         bpy.context.collection.objects.link(bpy.data.objects.new(f'headland {i}', mesh))
 
 
-def splash(actor):
+def splash(name):
     """Foam disc around an actor; render-only (hidden from the label ray casts)."""
     bpy.ops.mesh.primitive_circle_add(vertices=40, radius=.5, fill_type='TRIFAN')
     disc = bpy.context.object
-    disc.name = actor.id+' splash'
+    disc.name = name+' splash'
     disc.hide_viewport = True
-    mat = bpy.data.materials.new(actor.id+' foam')
+    mat = bpy.data.materials.new(name+' foam')
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     nodes.clear()
@@ -322,6 +323,26 @@ def splash(actor):
     links.new(mix.outputs['Shader'], out.inputs['Surface'])
     disc.data.materials.append(mat)
     return disc, amount, noise
+
+
+def place_hand_foam(human, patches, previous, ocean, t, dt):
+    armature = human.armature
+    for side, (disc, amount, noise) in zip(('l', 'r'), patches):
+        hand = armature.pose.bones['hand_'+side]
+        point = armature.matrix_world @ ((hand.head + hand.tail)/2)
+        x, y, _ = point
+        surface, normal = ocean.surface(x, y, t)
+        contact = hand_contact(point, previous.get(side), surface[2], dt)
+        previous[side] = point
+        disc.hide_render = contact is None
+        if contact is not None:
+            (x, y, z), level = contact
+            disc.location = (x, y, z + .012)
+            disc.rotation_euler = Vector(normal).to_track_quat('Z', 'Y').to_euler()
+            disc.scale = (.22 + .30*level, .18 + .22*level, 1)
+            amount.inputs['From Min'].default_value = .63 - .18*level
+            amount.inputs['From Max'].default_value = .76 - .16*level
+            noise.inputs['W'].default_value = t*2.3
 
 
 def mesh_samples(parts, deps, *, ray_budget=3072):
@@ -406,14 +427,18 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     cfg = load(args.config)
     quality = None
+    contact_foam = False
+    foam_enabled = True
     motions = {}
     humans = []
     if args.recipe is not None:
-        if not args.water_frames:
-            parser.error('--recipe requires --water-frames')
+        if not (args.water_frames or args.closeup):
+            parser.error('--recipe requires --water-frames or a presentation-only --closeup')
         quality = resolve_recipe(args.recipe, root=Path(__file__).resolve().parents[1])
         check_budget(quality['recipe'], cfg, args.samples)
         motions = {name: load_motion(path) for name, path in quality['motions'].items()}
+        contact_foam = quality['recipe']['water_profile'] == 'coastal-v4-contact'
+        foam_enabled = quality['recipe'].get('foam_enabled', True)
     out = args.output
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -523,14 +548,18 @@ def main():
             human = load_human(quality['asset'], actor.id, scale=style['body_scale'][2])
             tone = style['skin_tone']
             fabric = colorsys.hsv_to_rgb(style['clothing_tone'], .66, .29)
-            wet_swimwear(human, skin_rgb=(.65*tone, .40*tone, .27*tone), fabric_rgb=fabric)
+            wet_swimwear(human, skin_rgb=(.65*tone, .40*tone, .27*tone), fabric_rgb=fabric,
+                         profile=quality['recipe'].get('material_profile', 'procedural-v1'))
             humans.append(human)
         rigs = [(human.root, (), (), human.parts) for human in humans]
-    mesh, positions, ripples, whitecaps = water_mesh(v4=quality is not None)
+    mesh, positions, ripples, whitecaps = water_mesh(v4=quality is not None, foam_enabled=foam_enabled)
     weights = [wave_weight(x, y) for x, y, _ in positions]
     # Whitecaps only appear in rougher seas.
     whitecaps.inputs['From Min'].default_value = max(.6, .84 - .4*cfg['wave']['amplitude'])
-    splashes = [splash(actor) for actor in actors]
+    splashes = [splash(actor.id) for actor in actors] if foam_enabled and not contact_foam else []
+    hand_patches = [[splash(f'{actor.id}-{side}') for side in ('l', 'r')]
+                    for actor in actors] if foam_enabled and contact_foam else []
+    previous_hands = [{} for _ in hand_patches]
     metadata = {'schema_version':1, 'episode_id':out.name, 'seed':cfg['seed'], 'config':cfg,
                 'config_sha256':digest(cfg), 'simulator':'ocean-drowning-sim/0.1', 'asset_version':'procedural-coast-v3',
                 'blender':bpy.app.version_string, 'engine':scene.render.engine, 'samples':args.samples, 'cycles_device':device,
@@ -541,7 +570,11 @@ def main():
         metadata.update(asset_version=quality['recipe']['asset_version'],
                         render_recipe_sha256=quality['fingerprint'], human_asset_sha256=quality['asset_sha256'],
                         motion_sha256=quality['motion_sha256'], label_visibility=quality['recipe']['label_visibility'],
-                        quality_status='preview_unapproved')
+                        quality_status='preview_unapproved', foam_enabled=foam_enabled,
+                        foam_source='posed_hands' if contact_foam else 'legacy_arm_proxy',
+                        appearance_seed=cfg['seed'] << 8)
+        if 'material_profile' in quality['recipe']:
+            metadata['material_profile'] = quality['recipe']['material_profile']
     frames = range(cfg['frames'])
     if args.still:
         name, _, index = args.still.partition('@')
@@ -550,13 +583,22 @@ def main():
         scene.render.use_border = scene.render.use_crop_to_border = True
     if args.closeup:
         # Same scene and labels; only the pixel region is re-sampled more densely (render border + crop).
-        name, box, factor = args.closeup.split(':')
-        x0, y0, x1, y1 = map(float, box.split(','))
+        try:
+            name, box, factor = args.closeup.split(':')
+            x0, y0, x1, y1 = map(int, box.split(','))
+            zoom = int(factor)
+            if (name not in views or not 0 <= x0 < x1 <= cfg['width'] or not 0 <= y0 < y1 <= cfg['height']
+                    or not 1 <= zoom <= 4 or (x1-x0)*(y1-y0)*zoom**2 > 1280*720):
+                raise ValueError('out of budget')
+        except ValueError:
+            parser.error('--closeup expects KAMERA:x0,y0,x1,y1:FAKTOR, factor 1–4 and ≤921600 crop pixels')
         views = {name: views[name]}
         scene.render.use_border = scene.render.use_crop_to_border = True
         scene.render.border_min_x, scene.render.border_max_x = x0/cfg['width'], x1/cfg['width']
         scene.render.border_min_y, scene.render.border_max_y = 1 - y1/cfg['height'], 1 - y0/cfg['height']
-        scene.render.resolution_percentage = round(float(factor)*100)
+        scene.render.resolution_percentage = zoom*100
+        metadata['presentation_only'] = True
+        metadata['closeup'] = {'camera':name, 'box_in_full_frame':[x0,y0,x1,y1], 'pixel_density_factor':zoom}
     with (out/'labels.jsonl').open('w', encoding='utf-8') as stream:
         for frame in frames:
             t = frame / cfg['fps']
@@ -606,6 +648,8 @@ def main():
                     knee.rotation_euler.x = .32 + .18*kick
                 sample['views'] = {}
                 tracks.append(sample)
+            for human, patches, previous in zip(humans, hand_patches, previous_hands):
+                place_hand_foam(human, patches, previous, ocean, t, 1/cfg['fps'])
             for actor, track, (disc, amount, noise) in zip(actors, tracks, splashes):
                 # Foam follows arm/leg activity at the surface (render cue only, not a label input).
                 before = actor.pose(ocean, t - 1/cfg['fps'])

@@ -9,7 +9,7 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-07). Die Main-Migration ist veröffentlicht. V4 rendert lokal mit einem geprüften MPFB-Rig und liefert einen synchronisierten Vergleich mit V3. Die optische Nutzerabnahme ist offen. Der echte YOLOX-Probelauf auf V4 lieferte Detektionen, aber keine frisch bestätigten Spuren und keine Triangulation; M2/M3 sind damit nicht fachlich abgenommen. Die exakte Git-Staging-Fassung bestand 126 Tests einschließlich des Blender-/MPFB-Tests; der lokale Arbeitsbaum mit weiteren, nicht veröffentlichten Assist-Änderungen bestand 133 Tests. Keine neue Großproduktion, kein Training und keine Realwelt-Validierung.
+**Aktueller Projektstatus** (2026-12-07). Der veröffentlichte V4-Stand rendert mit MPFB-Rig. Lokal liegt der neue M1-Nahvergleich mit gepackten MPFB-Hautmasken und separat geriggter Schwimmbekleidung vor. Die Dreikamera-Referenz des neuen Rezepts und das optische Nutzer-Okay stehen noch aus. Die isolierte Staging-Fassung mit der neuen Optik bestand 134 Tests einschließlich Blender/MPFB. Die bisherigen YOLOX-Proben lieferten Detektionen, aber keine frisch bestätigten Spuren und keine Triangulation. Keine neue Großproduktion, kein Training und keine Realwelt-Validierung.
 
 ### V4 main-only implementation status
 - `[x]` M0.1–M0.3: Main-/Remote-Prüfung, Recovery-Archiv, Fast-Forward-Migration. Nachweis: `def546c`, Archiv `evidence-before-v4-20261207-031847.tar.gz`, SHA-256 `b828ca775fe0f602a18b3676dd769c53b386e7903f7297059f112c486b3c9120`.
@@ -28,9 +28,9 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` M1.1/M1.2: [Abnahmebogen](docs/render-quality-v4.md) mit historischer Referenz angelegt; isoliertes MPFB-/MakeHuman-Setup und kleine Proben ausdrücklich freigegeben. Keine größere Produktion vor M1.12.
 - `[x]` M1.4/M1.5: echter MPFB-Export mit Blender 4.5.3 und unabhängiger Assetprüfung (`outputs/assets/human-v4/{provenance,inspection}.json`): CC0-Basismesh mit `game_engine`-Rig, 1,659 m, 13.380 ausgewertete Vertices, gebundene Gewichte, alle Pflichtbones, keine externen Texturen. Opt-in-Test `test_human_asset_blender.py` bestanden.
 - `[x]` M1.3/M1.6–M1.9: geprüfte lokale Asset-Registry, separates Render-Rezept mit Prüfsummen, Kopfanker und unabhängige Rig-Daten, vier SLERP-Profile, Labels aus deformierten Oberflächenstichproben. Nachweise: `tests/test_render_*.py`, `tests/test_motion.py`, `tests/blender_human_checks.py` sowie validierte V4-Episode. Kein Pixelmasken-Nachweis.
-- `[-]` M1.10: V4-Haut-/Swimwear-Material und Änderungen am Wasser-Shader implementiert. Visuelle Qualität von Haltung, Kleidung und Wasserkontakt noch nicht abgenommen.
+- `[-]` M1.8/M1.10: zweite opt-in Coastal-Probe: MPFB-Rig und Blender-Nodes bleiben; korrigierte Körperraum-Zyklen und Gischt aus tatsächlicher Handpose und Wellenoberfläche. Blender-Regression und gematchter Vorher/Nachher-Clip bestanden; keine optische Freigabe. Unter unveränderten YOLOX-Einstellungen 23 → 15 Detektionen, beide ohne bestätigte Spuren. Nachweis: `docs/render-quality-v4.md`, `outputs/quality-v4/coastal-review/`.
 - `[x]` M1.11: begrenzter Renderlauf `outputs/quality-v4/v4-probe` mit 3 Kameras × 12 Frames, Vergleichs-Stills, Referenzcrops und drei synchronisierten Clips in `outputs/quality-v4/review`. Separater 2-Frame-Render mit verifiziertem Resume und getesteter Timeout-Bereinigung.
-- `[-]` M1.12: visuelle Nutzerabnahme offen; keine neue Dataset-Produktion und kein Training. Dirty Ausgangsstand als `seewacht-recovery/before-m1-20261207-154841.tar.gz` erhalten.
+- `[-]` M1.12: Abnahmeprobe in Arbeit: native Nahansicht für Haut/Kleidung und unveränderte Dreikamera-Referenz; vorhandene MPFB-Assets weiterverwenden. Keine neue Dataset-Produktion und kein Training. Dirty Ausgangsstand als `seewacht-recovery/before-m1-20261207-154841.tar.gz` erhalten.
 
 **Erkennungsdemo (in Arbeit, 2026-12-07):** Synthetische Positiv- und Kontrollclips, reproduzierbare YOLOX-Spuren und getrennte Video-Klassifikation auf dem UI-Rework. Keine Notfalldiagnose und keine Änderung an der bisherigen Veröffentlichung.
 
@@ -445,6 +445,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-06 | Auf Nutzerwunsch: gemeinsames Designsystem für Stranddemo, Wache und Replay-Dashboard; Pipeline-Erklärseite mit Flussdiagramm und elf Stufen. | 5.2a, 5.2b; `src/ocean_sim/ui/`, `src/ocean_sim/ui.py`, `docs/pipeline.html`, `tests/test_ui.py`, Branch `ui/rework`. |
 
 | 2026-12-07 | Auf Nutzerwunsch lokale Zuverlässigkeit statt weiterer Features: ungültige Konfigurationswurzeln verständlich zurückgewiesen, konkurrierende JSON-Speicherung und Fehlerbereinigung abgesichert; vorhandene Erkennungsdemo erhalten. | `tests/test_config.py` (6 Regressionstests), gesamte Suite 55 Tests bestanden; 100 konkurrierende Speichervorgänge ohne Restdateien. |
+| 2026-12-07 | M1 Coastal: vorhandenes Rig wiederverwendet, Kraulbewegung und Kontakt-Gischt korrigiert, zweite kleine Vorschau gerendert. CI-Testumgebung um fehlendes SciPy und das Inferenzextra ergänzt. | `outputs/quality-v4/coastal-review/`, 133 Tests der isolierten Staging-Fassung inkl. Blender/MPFB; keine optische Abnahme. |
+| 2026-12-07 | M1-Abnahmekandidat: gepackte MPFB-Hautmasken, geriggtes Teilmesh für Schwimmbekleidung und nativer Nahvergleich. | `outputs/quality-v4/m1-native-closeups/`, 134 Tests im isolierten Stand; erster Dreikamera-Versuch per Zeitlimit sauber abgebrochen. |
 
 ## Regeln zum Abhaken
 

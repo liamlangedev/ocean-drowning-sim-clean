@@ -10,6 +10,7 @@ from ocean_sim.rendering.human import load_human, apply_pose
 
 p=argparse.ArgumentParser()
 p.add_argument('--asset',type=Path,required=True)
+p.add_argument('--motion-library', type=Path, default=Path(__file__).resolve().parents[1]/'configs/motions-coastal')
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 first=load_human(a.asset,'person-a',scale=1.1)
@@ -29,9 +30,16 @@ assert second.armature.pose.bones['upperarm_l'].rotation_quaternion == before
 assert tuple(first.root.scale)==tuple([1.1]*3) or abs(first.root.scale[0]-1.1)<1e-6
 # The visibility samples must follow a posed mesh rather than its rest vertices.
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from blender_episode import mesh_samples, visibility
+from blender_episode import mesh_samples, visibility, water_mesh
 from ocean_sim.config import load
 from ocean_sim.physics import cameras
+
+for options, expected in (({}, .85), ({'foam_enabled': True}, .85), ({'foam_enabled': False}, 0)):
+    wt_mesh, _, _, caps = water_mesh(v4=True, **options)
+    assert abs(caps.inputs['To Max'].default_value - expected) < 1e-6
+    for obj in list(bpy.data.objects):
+        if obj.data == wt_mesh:
+            bpy.data.objects.remove(obj, do_unlink=True)
 
 class FlatWater:
     def surface(self, x, y, t):
@@ -70,5 +78,30 @@ for human in (first, second):
         assert bsdf.inputs['Roughness'].is_linked
         assert bsdf.inputs['Transmission Weight'].default_value == 0
 assert first.parts[0].data.materials[1] is not second.parts[0].data.materials[1]
+
+# Judge the motion on the actual rig, in body coordinates (+Z forward for a
+# horizontal swimmer). Both hands must reach past the head, half a cycle apart.
+from ocean_sim.rendering.motion import load_motion, sample_motion
+
+crawl = load_motion(a.motion_library/'crawl.json')
+def hands(profile, t):
+    rotations = {name: (w,x,y,z) for name, (x,y,z,w) in sample_motion(profile, t).items()}
+    apply_pose(first, rotations, (0,0,0), (0,0,0))
+    rig = first.armature
+    return [rig.matrix_world @ rig.pose.bones['hand_'+side].head for side in ('l','r')]
+
+left_at_entry, right_at_pull = hands(crawl, 0)
+left_at_pull, right_at_entry = hands(crawl, crawl['period_s']/2)
+assert min(left_at_entry.z, right_at_entry.z) > .13, (left_at_entry, right_at_entry)
+assert max(left_at_pull.z, right_at_pull.z) < -.45, (left_at_pull, right_at_pull)
+assert abs(left_at_entry.x + right_at_entry.x) < .04, (left_at_entry, right_at_entry)
+for k in range(16):
+    left, right = hands(crawl, crawl['period_s']*k/16)
+    assert left.x > .12 and right.x < -.12, (k, left, right)
+
+float_motion = load_motion(a.motion_library/'floating.json')
+start = hands(float_motion, 0)
+for t in float_motion['keyframes']:
+    assert max((a-b).length for a,b in zip(start, hands(float_motion,t))) < .075
 print(json.dumps({'status':'passed','head_anchor':True,'independent_instances':True,'scale_once':True,
-                  'deformed_visibility':True, 'procedural_swimwear':True}))
+                  'deformed_visibility':True, 'procedural_swimwear':True, 'body_space_motion':True}))

@@ -10,6 +10,7 @@ from ocean_sim.rendering.assets import artifact, load_registry, sha256
 
 _KEYS = {'schema_version', 'asset_version', 'human_asset_id', 'human_registry',
          'motion_library', 'water_profile', 'label_visibility', 'quality_approved', 'budgets'}
+_OPTIONAL = {'foam_enabled', 'material_profile'}
 _BUDGETS = {'max_cameras', 'max_frames', 'max_samples'}
 _MOTIONS = {'crawl', 'treading', 'irregular', 'floating'}
 
@@ -20,7 +21,7 @@ def check_budget(recipe, config, samples):
             or type(samples) is not int or not 1 <= samples <= limits['max_samples']
             or config['width']*config['height'] > 1280*720 or len(config['actors']) > 4):
         raise ValueError('V4 quality preview exceeds camera, frame, sample, image or actor budget')
-    if recipe['water_profile'] != 'coastal-v4' or recipe['label_visibility'] != 'sampled-surface-v1':
+    if recipe['water_profile'] not in ('coastal-v4', 'coastal-v4-contact') or recipe['label_visibility'] != 'sampled-surface-v1':
         raise ValueError('Unsupported V4 water/visibility profile')
 
 
@@ -52,8 +53,8 @@ def _relative(root, value, label, *, directory=False):
 
 
 def validate_recipe(root, recipe):
-    if not isinstance(recipe, dict) or set(recipe) != _KEYS:
-        raise ValueError(f'recipe requires exactly: {sorted(_KEYS)}')
+    if not isinstance(recipe, dict) or not _KEYS <= set(recipe) <= _KEYS | _OPTIONAL:
+        raise ValueError(f'recipe requires {sorted(_KEYS)}; optional: {sorted(_OPTIONAL)}')
     if recipe['schema_version'] != 1 or type(recipe['schema_version']) is not int:
         raise ValueError('schema_version must be 1')
     for key in ('asset_version', 'human_asset_id', 'water_profile', 'label_visibility'):
@@ -61,6 +62,10 @@ def validate_recipe(root, recipe):
             raise ValueError(f'{key} must be non-empty')
     if type(recipe['quality_approved']) is not bool:
         raise ValueError('quality_approved must be boolean')
+    if 'foam_enabled' in recipe and type(recipe['foam_enabled']) is not bool:
+        raise ValueError('foam_enabled must be boolean')
+    if recipe.get('material_profile', 'procedural-v1') not in ('procedural-v1', 'mpfb-uv-swimwear-v1'):
+        raise ValueError('Unsupported material_profile')
     registry_path = _relative(root, recipe['human_registry'], 'human_registry')
     registry = load_registry(Path(root), str(registry_path.relative_to(Path(root).resolve())))
     matches = [item for item in registry['assets'] if item['id'] == recipe['human_asset_id']]

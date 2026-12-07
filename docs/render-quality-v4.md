@@ -39,3 +39,44 @@ OCEAN_BLENDER_THREADS=4 uv run --no-sync python scripts/render_quality.py \
 ```
 
 Kontaktbogen, kurzer Clip und Personencrops zur Freigabe vorlegen. Freigabe an Rezept-, Asset- und Motion-Hashes binden. Änderungen machen die Freigabe ungültig. Bis dahin keine Dataset-Großproduktion und kein Training.
+
+## Zweite Probe: V4 Coastal (nicht freigegeben)
+
+Weiterverwendet werden das geprüfte MPFB-Basismesh, das `game_engine`-Rig, Wassergeometrie und Blender-Materialknoten. `scripts/author_coastal_motion.py` übersetzt Körperraum-Richtungen mit Blenders `mathutils` in lokale Keyframes; kein weiteres Asset, Add-on, Konto oder MoCap-Datensatz ist nötig. Die Bewegungen sind synthetisch, keine validierten Notfallmuster. Der alte Kraulzyklus scheitert im Rig-Test an der Vorwärtsstreckung. Im neuen Zyklus strecken sich beide Hände um eine halbe Periode versetzt vor den Kopf. Die passive Pose bleibt im Körperraum ruhiger. Das neue Rezept erzeugt kleine, rein visuelle Schaumpatches nur an bewegten Händen nahe der lokalen Wellenoberfläche; es nutzt weder Klassenlabels noch die früheren V3-Armwinkel. Dies ist keine Flüssigkeitssimulation. `foam_enabled` schaltet sowohl die Personeneffekte als auch den Whitecap-Beitrag des Meer-Shaders ab; Geometrie, Wellen und sonstige Shader-Eigenschaften bleiben unverändert.
+
+**Kontrollierte Probe:** `baseline-4sp` und `coastal-4sp` unter `outputs/quality-v4/`; derselbe Seed, identische Kamera- und Zeitindizes, unveränderte Welttrajektorien, dasselbe Mesh, 12 × 3 Bilder bei 640 × 202, Cycles/CPU mit vier Samples. Laufzeiten: 179,071 s und 215,915 s; die Läufe überschnitten sich zeitweise, daher kein Geschwindigkeitsvergleich. `coastal-review/C-M-comparison.mp4` zeigt links die Kontrolle, rechts die neue Probe. `matched-crops.png` zeigt in beiden Varianten exakt denselben Bildausschnitt pro Person/Kamera bei Frame 6; die Vergrößerung erhöht nicht die Auflösung. Die Änderung bündelt Pose und Kontakt-Gischt und isoliert nicht deren jeweilige Bildwirkung.
+
+**Abnahmebefund:** Vorwärtsstreckung, Seitenwechsel, Ruhe der passiven Pose und Kopfanker wurden am realen Rig technisch geprüft. Plausibilität im Wasser bleibt zur Sichtprüfung offen. Bei der kleinen Auflösung bleiben stehende Köpfe im Median etwa 7–9 Pixel breit. Die passive Figur hat nun weniger Ansichten mit sichtbarer Referenzbox (24 statt 36 von 36). Der gematchte YOLOX-Smoke ergab 23 → 15 Detektionen, jeweils 0 bestätigte Trackbeobachtungen und 0 Triangulationen. Das ist keine Verbesserung der Detektierbarkeit und kein Grund, die Vorschau als Trainingsdaten freizugeben.
+
+```bash
+# Alte und neue Vorschau sind getrennte Rezepte; den vorherigen Vergleich nicht überschreiben.
+OCEAN_BLENDER_THREADS=4 uv run --no-sync python scripts/render_quality.py \
+  outputs/quality-v4/coastal-trial --blender "$BLENDER" \
+  --recipe configs/render_v4_coastal.json --samples 4 --timeout-s 350 \
+  --control outputs/quality-v4/baseline-4sp
+
+# Optional: lokale Bewegungsbibliothek in ein neues Verzeichnis nachbauen.
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/author_coastal_motion.py -- \
+  --asset outputs/assets/human-v4/human.blend --output outputs/quality-v4/rebaked-motions
+```
+
+## M1-Abnahmekandidat: UV-Haut und separate Schwimmbekleidung
+
+`configs/render_v4_review.json` verwendet dasselbe MPFB-Basismesh, Rig und dieselben Coastal-Bewegungsdaten, aber ein neues Asset mit gepackten UV-Masken für Gesicht, Lider und Lippen. Die drei Dateien stammen aus dem bereits lokal geprüften, gepinnten [MPFB-Quellstand](https://github.com/makehumancommunity/mpfb2/tree/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e/src/mpfb/data/textures); die [Upstream-Assetlizenz](https://github.com/makehumancommunity/mpfb2/blob/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e/LICENSE.md#c-the-license-for-the-bundled-assets) umfasst diese gebündelten Texturen (CC0 1.0). `provenance.json` hält ihre Einzelhashes fest. Das sind Bereichsmasken, keine Fotoscans. Für die Badekleidung wird ein separates Teilmesh aus dem Körper abgeleitet, mit übernommenen Rig-Gewichten, Stoffdicke und eingefasstem Rand. Kein Stoffsolver, kein externes Kleidungsasset. Haut und Kleidungsfarben bleiben unabhängig von der Szenarioklasse.
+
+```bash
+BLENDER_USER_RESOURCES="$PWD/.tools/blender-m1-look" \
+XDG_CONFIG_HOME="$PWD/.tools/blender-m1-look-config" \
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/prepare_human_asset.py -- --mpfb .tools/mpfb2 \
+  --output outputs/assets/human-v4-look --project-root "$PWD" --skin-masks
+OCEAN_BLENDER_THREADS=4 uv run --no-sync python scripts/render_quality.py \
+  outputs/quality-v4/m1-water-trial --blender "$BLENDER" \
+  --recipe configs/render_v4_review.json --samples 4 --timeout-s 350 \
+  --control outputs/quality-v4/coastal-4sp
+```
+
+Die native Präsentations-Nahaufnahme nutzt `--closeup C-M:300,260,400,320:4` im bestehenden Blender-Renderer. Derselbe Ausschnitt ist pro Variante vierfach dichter gerendert (400 × 240), nicht aus dem kleinen Original hochskaliert. Der geprüfte Vergleich `outputs/quality-v4/m1-native-closeups/comparison.mp4` enthält 12 Frames bei 8 FPS, links Coastal und rechts UV/Hautbekleidung; identische Kameras, Bewegung und Cycles-Einstellungen. Standbilder der Frames 0, 3 und 6 liegen daneben. Die Präsentations-Nahaufnahme hat keine Runtime-Kalibrierung für ihren Ausschnitt und darf weder als Runtime- noch als Trainingspaket verwendet werden.
+
+Die neue reguläre Dreikamera-Episode ist davon getrennt. Beim ersten Versuch erreichte der CPU-Render parallel zur Nahaufnahme das 350-s-Limit und veröffentlichte kein Teilresultat. Das Opt-in-Blender-Asset-/Kleidungsprüfprogramm und die 134 Tests der isolierten Staging-Fassung bestanden. Die M1.12-Freigabe bleibt offen; die Nahaufnahme allein erfüllt nicht den vollständigen Abnahmebogen.
