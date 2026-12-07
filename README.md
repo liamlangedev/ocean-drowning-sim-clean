@@ -8,7 +8,7 @@ Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und 
 
 <p>
 <a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml"><img alt="CI" src="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml/badge.svg"></a>
-<img alt="Tests" src="https://img.shields.io/badge/tests-180%20passed-0e5a54">
+<img alt="Tests" src="https://img.shields.io/badge/180_tests_bestanden-0e5a54">
 <img alt="Python" src="https://img.shields.io/badge/python-3.12-0e5a54">
 <img alt="Status" src="https://img.shields.io/badge/status-Forschungsdemo-c2410c">
 <img alt="Nutzung" src="https://img.shields.io/badge/nutzung-nicht%20kommerziell-5d6d66">
