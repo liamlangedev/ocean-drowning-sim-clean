@@ -1,5 +1,6 @@
 """Runs inside a private Kaggle GPU session. The launcher prepends JOB and SRC_B64 (zipped git commit)."""
 import base64
+import hashlib
 import io
 import json
 import os
@@ -104,7 +105,72 @@ def detector_stage():
     shutil.copy(index/'manifest.json', OUT/'mobdrone-manifest.json')
 
 
+def mount_quality_asset(code, data, job):
+    """Materialize the registered asset without rewriting the committed recipe."""
+    recipe = json.loads((code/job['recipe']).read_text(encoding='utf-8'))
+    registry_rel = Path(recipe['human_registry'])
+    expected = job['asset']['entry']
+    if (registry_rel.is_absolute() or registry_rel.parts[:1] != ('outputs',)
+            or '..' in registry_rel.parts or recipe['human_asset_id'] != expected['id']
+            or recipe['quality_approved'] is not False):
+        raise ValueError('unsafe registry path or mismatched quality recipe')
+    registry_target = (code/registry_rel).resolve()
+    if not registry_target.is_relative_to(code.resolve()):
+        raise ValueError('registry resolves outside source tree')
+    for registry in sorted(data.rglob('registry.json')):
+        try:
+            payload = json.loads(registry.read_text(encoding='utf-8'))
+            if set(payload) != {'schema_version', 'assets'} or payload['schema_version'] != 1 or len(payload['assets']) != 1:
+                continue
+            entry = payload['assets'][0]
+            if set(entry) != set(expected) or any(entry[k] != expected[k] for k in expected if k != 'path'):
+                continue
+            rel = Path(entry['path'])
+            asset_path = (registry.parent/rel).resolve()
+            if (rel.is_absolute() or '..' in rel.parts or asset_path.suffix != '.blend'
+                    or not asset_path.is_relative_to(registry.parent.resolve()) or not asset_path.is_relative_to(data.resolve())):
+                continue
+            with asset_path.open('rb') as stream:
+                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+            if digest != job['asset']['asset_sha256']:
+                continue
+            break
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    else:
+        raise ValueError('No mounted registry/.blend matches the pinned SHA-256 and provenance')
+    target = (registry_target.parent/'human.blend').resolve()
+    if not target.is_relative_to(code.resolve()) or target.exists() or registry_target.exists():
+        raise ValueError('unsafe or existing preparation target')
+    registry_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(asset_path, target)
+    with target.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+            raise ValueError('Copied asset SHA-256 mismatch')
+    copied = dict(expected, path=target.relative_to(code.resolve()).as_posix())
+    registry_target.write_text(json.dumps({'schema_version': 1, 'assets': [copied]})+'\n', encoding='utf-8')
+
+
+def quality_stage(blender, job):
+    """Render one bounded preview, not a new control render or a dataset."""
+    mount_quality_asset(CODE, Path('/kaggle/input'), job)
+    result = OUT/'quality-preview'
+    code = ('import sys; from ocean_sim.config import load; from ocean_sim.episode import render; '
+            'c=load("configs/scene_defaults.json"); w,n,s=map(int,sys.argv[4:]); '
+            'c.update(width=w,height=w*9//16,frames=n); '
+            'm,_=render(c,sys.argv[1],blender=sys.argv[2],recipe=sys.argv[3],samples=s,'
+            'media_profile="water-frames",timeout_s=240); '
+            'assert m["cycles_device"] in ("OPTIX","CUDA"), m["cycles_device"]')
+    sh(sys.executable, '-c', code, result/'episode', blender, job['recipe'],
+       job['width'], job['frames'], job['samples'], env={'OCEAN_CYCLES_DEVICE': 'gpu'})
+    sh(sys.executable, 'scripts/render_quality.py', result/'review', '--existing', result/'episode')
+
+
 def main():
+    if JOB['stage'] == 'quality':  # noqa: F821
+        blender = setup()
+        quality_stage(blender, JOB)  # noqa: F821
+        return
     if JOB['stage'] == 'detector':  # noqa: F821
         setup()
         return detector_stage()
@@ -192,9 +258,10 @@ def main():
             weights.unlink()  # keep metrics/curves, not checkpoints, in the downloadable output
 
 
-try:
-    main()
-    note('done')
-except BaseException as exc:
-    note('failed', error=repr(exc))
-    raise
+if __name__ == '__main__':
+    try:
+        main()
+        note('done')
+    except BaseException as exc:
+        note('failed', error=repr(exc))
+        raise
