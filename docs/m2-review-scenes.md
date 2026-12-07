@@ -19,7 +19,7 @@
 | floating-and-swimmer | 2 (1 passiv) | 640 | 0,03 | 0,00 | 0 | 0 | – | – |
 | swimming-varied | 1 schwimmend | 640 | 0,00 | 0,00 | 0 | 0 | – | – |
 
-Ausschnittgröße: 256 px ist in jeder Szene mit Signal die beste Wahl; 384 und 480 px verlieren durchgängig Recall und liefern nur noch in vier bzw. drei Szenen überhaupt Weltpositionen. Auch der Ortungsfehler wächst mit größeren Ausschnitten (mixed-high-res: 0,28 m bei 256, 0,31 m bei 384, 0,64 m bei 480). Zahlen für alle drei Größen stehen in `score.json` je Szene.
+Ausschnittgröße: 256 px ist in jeder Szene mit Signal die beste Wahl; 384 und 480 px verlieren durchgängig Recall und liefern nur noch in vier bzw. drei Szenen überhaupt Weltpositionen. Auch der Ortungsfehler wächst mit größeren Ausschnitten (mixed-high-res: 0,28 m bei 256, 0,31 m bei 384, 0,64 m bei 480). In der zweiten Serie wurde 384 px für sechs Szenen gegengeprüft: in keiner besser (fünf schlechter, eine gleich). Zahlen für alle drei Größen stehen in `score.json` je Szene.
 
 ## Was daraus folgt
 
