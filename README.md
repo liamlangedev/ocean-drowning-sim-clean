@@ -2,7 +2,9 @@
 
 Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und Triangulation bis zur Position im Wasser — mit ehrlichen Zahlen und gemessenen Grenzen.
 
-![Vier Szenen mit Referenz- und Detektionsboxen](docs/img/hero.jpg)
+![Drei Kameras derselben Szene, je mit Referenz- und Detektionsbox](docs/img/hero.jpg)
+
+<sub>Eine Szene, ein Zeitpunkt, drei kalibrierte Kameras — links und rechts schräg, in der Mitte frontal. Der gelbe Ring markiert dieselbe Person: 17 px hoch im 1280-px-Bild. Genau darum geht es hier.</sub>
 
 <p>
 <a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml"><img alt="CI" src="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml/badge.svg"></a>
@@ -28,6 +30,12 @@ Jede Stufe hat einen eigenen Fehlermodus und wird einzeln gegen Simulatorreferen
 
 **Kameras: so wenige wie möglich, so viele wie nötig.** Detektion und Spur brauchen eine Kamera. Zuordnung und Triangulation brauchen mindestens zwei, die Anwendung nutzt drei. Eine Szene deklariert ihre Kameras über `camera.names`; Erkennungsserien mit einer Kamera kosten ein Drittel der Renderzeit (36–80 s statt 110–325 s je Szene).
 
+### Was die Szenen zeigen
+
+![Sechs Szenen: ruhige See, Gegenlicht, raues Wasser, mehrere Figuren](docs/img/scenes.jpg)
+
+Sechs von 31 Szenen mit demselben Detektor. Wasser, Licht, Wellenhöhe, Figurenzahl und Abstand zur Kamera werden variiert — und der Recall fällt dort, wo die Silhouette verschwindet: 100 % bei einer Figur im flachen Wasser, 0 % bei einem Kraulschwimmer, von dem nur die Kopfoberseite zu sehen ist. Alle 31 Szenen stehen in der [Review-Galerie](https://liamlangedev.github.io/ocean-drowning-sim-clean/review-gallery/).
+
 ## Was gemessen ist
 
 31 Szenen, 1.968 Referenzbeobachtungen, 6.396 Detektionen, 137 Weltpositionen — davon 59 aus mindestens zwei Kameras. Alle Werte bei 256-px-Ausschnitten, Schwelle 0,10, Zuordnung bei IoU 0,3.
@@ -45,9 +53,19 @@ Jede Stufe hat einen eigenen Fehlermodus und wird einzeln gegen Simulatorreferen
 
 Median-Recall über die 23 Szenen der beiden Review-Serien: **40 %**; 15 Szenen erreichen 30 % oder mehr. 256-px-Ausschnitte sind durchgängig die beste Wahl — 384 px wurde in sechs Szenen gegengeprüft und war nie besser.
 
-![Detektionsausschnitte: grün Referenz, orange Detektion](docs/img/detections.jpg)
+![Übersicht und Ausschnitt derselben Figur: grün Referenz, orange Detektion](docs/img/zoom.jpg)
 
-Oben: grün = Simulatorreferenz, orange = Detektion mit Score. Unten links ist eine Referenz **ohne** Detektion — ein Schwimmer, der durchfällt.
+Dieselbe Figur, einmal im ganzen Wasserband und einmal vierfach vergrößert. Grün = Referenz des Simulators, orange = Detektion. Die Referenz umfasst nur den sichtbaren Teil der Person — deshalb ist IoU 0,3 das Hauptmaß und nicht 0,5: ein korrekter Treffer erreicht oft nur 0,3 bis 0,5, weil die Boxen unterschiedlich groß sind, nicht weil die Person verfehlt wurde.
+
+### Position im Wasser
+
+![Draufsicht: berechnete Positionen gegen Referenz, elf Triangulationen einer Figur](docs/img/triangulation.svg)
+
+Elf Triangulationen einer Figur aus `mixed-high-res`, Draufsicht. Orange: aus den Kamerabildern berechnet, grün: Referenz des Simulators. Median 0,04 m Abweichung, 90 % unter 0,27 m. Über alle drei Figuren der Szene liegt der Median bei 0,17 m (Tabelle oben) — die Ausreißer sind Figuren am Bildrand mit nur zwei Ansichten.
+
+![Detektionen, bestätigte Spuren und Triangulation je Zeitpunkt](docs/img/timeline.svg)
+
+Derselbe Lauf über 16 Zeitpunkte: Detektionen und bestätigte Spuren je Zeitpunkt, darunter die Zeitpunkte mit gültiger Position. Die Lücken sind der eigentliche Befund — eine Spur existiert nur, wenn genug Treffer zusammenkommen.
 
 ### Der Befund, der bleibt
 

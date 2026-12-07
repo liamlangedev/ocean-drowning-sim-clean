@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" width="760" height="280" role="img" aria-label="Detektionen, bestätigte Spuren und Triangulation je Zeitpunkt">
+<rect width="760" height="280" fill="#ffffff"/>
+<text x="52" y="26" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#14211f">mixed-high-res · 16 Zeitpunkte</text>
+<text x="52" y="44" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">Detektionen ≥ 0,50 (orange) und bestätigte Spuren (grün) je Zeitpunkt, alle Kameras zusammen</text>
+<line x1="52" y1="222.0" x2="742" y2="222.0" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="226.0" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">0</text>
+<line x1="52" y1="204.2" x2="742" y2="204.2" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="208.2" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">1</text>
+<line x1="52" y1="186.4" x2="742" y2="186.4" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="190.4" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">2</text>
+<line x1="52" y1="168.7" x2="742" y2="168.7" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="172.7" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">3</text>
+<line x1="52" y1="150.9" x2="742" y2="150.9" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="154.9" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">4</text>
+<line x1="52" y1="133.1" x2="742" y2="133.1" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="137.1" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">5</text>
+<line x1="52" y1="115.3" x2="742" y2="115.3" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="119.3" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">6</text>
+<line x1="52" y1="97.6" x2="742" y2="97.6" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="101.6" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">7</text>
+<line x1="52" y1="79.8" x2="742" y2="79.8" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="83.8" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">8</text>
+<line x1="52" y1="62.0" x2="742" y2="62.0" stroke="#d6dbd3" stroke-dasharray="2 4" opacity="0.7"/>
+<text x="44" y="66.0" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">9</text>
+<rect x="60.2" y="204.2" width="11.9" height="17.8" fill="#c2410c" opacity="0.55"/>
+<rect x="75.1" y="222.0" width="11.9" height="0.0" fill="#0e5a54" opacity="0.8"/>
+<rect x="103.3" y="222.0" width="11.9" height="0.0" fill="#c2410c" opacity="0.55"/>
+<rect x="118.2" y="222.0" width="11.9" height="0.0" fill="#0e5a54" opacity="0.8"/>
+<rect x="146.4" y="115.3" width="11.9" height="106.7" fill="#c2410c" opacity="0.55"/>
+<rect x="161.3" y="222.0" width="11.9" height="0.0" fill="#0e5a54" opacity="0.8"/>
+<rect x="189.6" y="150.9" width="11.9" height="71.1" fill="#c2410c" opacity="0.55"/>
+<rect x="204.4" y="222.0" width="11.9" height="0.0" fill="#0e5a54" opacity="0.8"/>
+<rect x="232.7" y="150.9" width="11.9" height="71.1" fill="#c2410c" opacity="0.55"/>
+<rect x="247.6" y="168.7" width="11.9" height="53.3" fill="#0e5a54" opacity="0.8"/>
+<circle cx="246.1" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="275.8" y="133.1" width="11.9" height="88.9" fill="#c2410c" opacity="0.55"/>
+<rect x="290.7" y="168.7" width="11.9" height="53.3" fill="#0e5a54" opacity="0.8"/>
+<circle cx="289.2" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="318.9" y="62.0" width="11.9" height="160.0" fill="#c2410c" opacity="0.55"/>
+<rect x="333.8" y="150.9" width="11.9" height="71.1" fill="#0e5a54" opacity="0.8"/>
+<circle cx="332.3" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="362.1" y="133.1" width="11.9" height="88.9" fill="#c2410c" opacity="0.55"/>
+<rect x="376.9" y="133.1" width="11.9" height="88.9" fill="#0e5a54" opacity="0.8"/>
+<circle cx="375.4" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="405.2" y="204.2" width="11.9" height="17.8" fill="#c2410c" opacity="0.55"/>
+<rect x="420.1" y="150.9" width="11.9" height="71.1" fill="#0e5a54" opacity="0.8"/>
+<circle cx="418.6" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="448.3" y="186.4" width="11.9" height="35.6" fill="#c2410c" opacity="0.55"/>
+<rect x="463.2" y="168.7" width="11.9" height="53.3" fill="#0e5a54" opacity="0.8"/>
+<circle cx="461.7" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="491.4" y="222.0" width="11.9" height="0.0" fill="#c2410c" opacity="0.55"/>
+<rect x="506.3" y="222.0" width="11.9" height="0.0" fill="#0e5a54" opacity="0.8"/>
+<rect x="534.6" y="204.2" width="11.9" height="17.8" fill="#c2410c" opacity="0.55"/>
+<rect x="549.4" y="168.7" width="11.9" height="53.3" fill="#0e5a54" opacity="0.8"/>
+<circle cx="547.9" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="577.7" y="222.0" width="11.9" height="0.0" fill="#c2410c" opacity="0.55"/>
+<rect x="592.6" y="150.9" width="11.9" height="71.1" fill="#0e5a54" opacity="0.8"/>
+<circle cx="591.1" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="620.8" y="186.4" width="11.9" height="35.6" fill="#c2410c" opacity="0.55"/>
+<rect x="635.7" y="150.9" width="11.9" height="71.1" fill="#0e5a54" opacity="0.8"/>
+<circle cx="634.2" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="663.9" y="150.9" width="11.9" height="71.1" fill="#c2410c" opacity="0.55"/>
+<rect x="678.8" y="133.1" width="11.9" height="88.9" fill="#0e5a54" opacity="0.8"/>
+<circle cx="677.3" cy="236" r="3.6" fill="#0e5a54"/>
+<rect x="707.1" y="168.7" width="11.9" height="53.3" fill="#c2410c" opacity="0.55"/>
+<rect x="721.9" y="168.7" width="11.9" height="53.3" fill="#0e5a54" opacity="0.8"/>
+<circle cx="720.4" cy="236" r="3.6" fill="#0e5a54"/>
+<line x1="52" y1="222" x2="742" y2="222" stroke="#d6dbd3"/>
+<rect x="52" y="254" width="12" height="8" fill="#c2410c" opacity="0.55"/>
+<text x="70" y="261" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">Detektionen</text>
+<rect x="148" y="254" width="12" height="8" fill="#0e5a54" opacity="0.8"/>
+<text x="166" y="261" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">bestätigte Spuren</text>
+<circle cx="282" cy="258" r="3.6" fill="#0e5a54"/>
+<text x="292" y="261" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">Position trianguliert</text>
+<text x="742" y="261" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#5d6d66">8 fps · 2 s</text>
+</svg>

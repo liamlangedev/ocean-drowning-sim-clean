@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img" aria-label="Recall über ROI-Größe bei einem Schwimmer">
 <rect width="720" height="260" fill="#ffffff"/>
-<line x1="44" y1="216" x2="676" y2="216" stroke="#d6dbd3" stroke-width="1"/>
-<line x1="44" y1="44" x2="44" y2="216" stroke="#d6dbd3" stroke-width="1"/>
+<line x1="44" y1="216" x2="676" y2="216" stroke="#d6dbd3"/>
+<line x1="44" y1="44" x2="44" y2="216" stroke="#d6dbd3"/>
 <line x1="44" y1="216.0" x2="676" y2="216.0" stroke="#d6dbd3" stroke-dasharray="2 4"/>
-<text x="36" y="220.0" text-anchor="end" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">0 %</text>
+<text x="36" y="220.0" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">0 %</text>
 <line x1="44" y1="173.0" x2="676" y2="173.0" stroke="#d6dbd3" stroke-dasharray="2 4"/>
-<text x="36" y="177.0" text-anchor="end" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">25 %</text>
+<text x="36" y="177.0" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">25 %</text>
 <line x1="44" y1="130.0" x2="676" y2="130.0" stroke="#d6dbd3" stroke-dasharray="2 4"/>
-<text x="36" y="134.0" text-anchor="end" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">50 %</text>
+<text x="36" y="134.0" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">50 %</text>
 <polyline points="44.0,173.0 202.0,194.5 360.0,194.5 518.0,183.8 676.0,205.2" fill="none" stroke="#c2410c" stroke-width="2"/>
 <circle cx="44.0" cy="173.0" r="4" fill="#c2410c"/>
-<text x="44.0" y="234" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">1.5 m</text>
+<text x="44.0" y="234" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">1.5 m</text>
 <circle cx="202.0" cy="194.5" r="4" fill="#c2410c"/>
-<text x="202.0" y="234" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">2.0 m</text>
+<text x="202.0" y="234" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">2.0 m</text>
 <circle cx="360.0" cy="194.5" r="4" fill="#c2410c"/>
-<text x="360.0" y="234" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">3.0 m</text>
+<text x="360.0" y="234" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">3.0 m</text>
 <circle cx="518.0" cy="183.8" r="4" fill="#c2410c"/>
-<text x="518.0" y="234" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">4.0 m</text>
+<text x="518.0" y="234" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">4.0 m</text>
 <circle cx="676.0" cy="205.2" r="4" fill="#c2410c"/>
-<text x="676.0" y="234" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6d66">6.0 m</text>
-<text x="360.0" y="252" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#5d6d66">ROI-Größe — die sichtbare Silhouette bleibt bei 8 px, der Recall fällt nicht, er steht still</text>
+<text x="676.0" y="234" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#5d6d66">6.0 m</text>
+<text x="360.0" y="252" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">ROI-Größe — die sichtbare Silhouette bleibt bei 8 px, der Recall steigt nicht</text>
 </svg>

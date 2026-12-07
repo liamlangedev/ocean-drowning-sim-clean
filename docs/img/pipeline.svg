@@ -35,6 +35,4 @@
 <text x="1090.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Ort, Bild, Verlauf</text>
 <text x="1090.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">für den Menschen</text>
 <text x="580.0" y="30" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5d6d66">Detektion und Spur brauchen eine Kamera · Zuordnung und Triangulation mindestens zwei · die Anwendung nutzt drei</text>
-<rect x="670" y="188" width="160" height="26" rx="13" fill="#fdeee4"/>
-<text x="750.0" y="206" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#c2410c">hier entscheidet sich alles</text>
 </svg>
