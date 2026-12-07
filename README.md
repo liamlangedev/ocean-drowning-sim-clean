@@ -8,7 +8,7 @@ Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und 
 
 <p>
 <a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml"><img alt="CI" src="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml/badge.svg"></a>
-<img alt="Tests" src="https://img.shields.io/badge/tests-177%20passed-0e5a54">
+<img alt="Tests" src="https://img.shields.io/badge/tests-180%20passed-0e5a54">
 <img alt="Python" src="https://img.shields.io/badge/python-3.12-0e5a54">
 <img alt="Status" src="https://img.shields.io/badge/status-Forschungsdemo-c2410c">
 <img alt="Nutzung" src="https://img.shields.io/badge/nutzung-nicht%20kommerziell-5d6d66">
@@ -122,7 +122,7 @@ src/ocean_sim/          Simulation: Physik, Wellen, Projektion, Blender-Episode
   rendering/            Rezept, Budgets, Wasser, Figuren
   ui/                   Designsystem (tokens.css, base.css) für alle Oberflächen
 scripts/                CLI: rendern, exportieren, auswerten, Galerie, Demo bauen
-tests/                  177 Unittests, keine GPU nötig
+tests/                  180 Unittests, keine GPU nötig
 docs/                   Schemata, Entscheidungen, Messreihen, Abschlussstand
 configs/                Szenen- und Renderrezepte
 ```

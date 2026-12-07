@@ -49,7 +49,10 @@ class GalleryTests(unittest.TestCase):
             self.assertIn('Median-Recall', page)
             self.assertIn('Grenze, die offen bleibt', page)
             self.assertTrue((base / 'gallery' / 'tokens.css').is_file())
-            self.assertTrue(list((base / 'gallery' / 'frames').glob('*.png')))
+            self.assertIn('scene-card', page)
+            self.assertIn('signal--ok', page)
+            self.assertIn('Wie gut der Detektor die Figuren findet', page)
+            self.assertTrue(list((base / 'gallery' / 'frames').glob('*.jpg')))
 
     def test_primary_prefers_256_and_keeps_single_other_runs(self):
         class FakeCard:

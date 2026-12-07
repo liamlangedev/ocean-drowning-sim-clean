@@ -5,6 +5,8 @@ from pathlib import Path
 
 from ocean_sim import ui
 
+from scripts import sync_docs_assets
+
 ROOT = Path(__file__).resolve().parents[1]
 SURFACES = {
     'station': ROOT/'src/ocean_sim/station_web/index.html',
@@ -68,6 +70,25 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIn('href="ui/tokens.css"', text)
         self.assertIn('href="ui/base.css"', text)
         self.assertIn('Von der Welle bis zum Hinweis', text)
+
+class DocsAssetsTests(unittest.TestCase):
+    """Was unter docs/ liegt, muss für sich allein funktionieren — so liefert es GitHub Pages aus."""
+
+    def test_published_pages_live_below_docs(self):
+        for page in ('pipeline.html', 'review-gallery/index.html'):
+            with self.subTest(page=page):
+                self.assertTrue((ROOT / 'docs' / page).is_file())
+
+    def test_pipeline_page_links_only_relative_assets(self):
+        html = (ROOT / 'docs' / 'pipeline.html').read_text(encoding='utf-8')
+        for href in re.findall(r'(?:href|src)="([^"]+)"', html):
+            with self.subTest(href=href):
+                self.assertFalse(href.startswith('/'), 'absoluter Pfad bricht unter einem Unterpfad')
+                self.assertNotIn('..', href, 'über docs/ hinaus ist auf Pages nicht erreichbar')
+
+    def test_published_design_system_matches_the_source(self):
+        problems = sync_docs_assets.check()
+        self.assertEqual(problems, [], 'docs/ui/ neu schreiben: python3 scripts/sync_docs_assets.py')
 
 
 if __name__ == '__main__':

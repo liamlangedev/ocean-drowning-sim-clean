@@ -185,36 +185,53 @@ def series_table(cards: list[Card]) -> str:
         '<tbody>' + ''.join(rows) + '</tbody></table>')
 
 
-def cards_html(cards: list[Card], output: Path, width: int = 760, suffix: str = '.png', limit: int = MAX_CARDS) -> str:
-    blocks = []
-    for card in sorted(primary(cards), key=lambda c: -c.report['detection']['0.3']['at_010']['recall'])[:limit]:
-        chosen = pick_frame(card)
-        picture = ''
-        if chosen is not None:
-            index, camera = chosen
-            name = f'frames/{card.series}-{card.scene}-{camera}-{index:06d}{suffix}'
-            if annotate(card, index, camera, output / name, width):
-                picture = (f'<figure><img src="{name}" alt="Frame {index} aus {html.escape(card.scene)}, '
-                           f'Kamera {camera}, Referenzboxen grün, Detektionen orange">'
-                           f'<figcaption>Kamera {camera}, Frame {index} · grün = Referenz, orange = Detektion mit Score'
-                           f'</figcaption></figure>')
-        if not picture:
-            picture = ('<p class="empty">Keine Detektion in 16 Zeitpunkten — deshalb kein Bild. '
-                       'Genau dieser Ausfall ist der Befund.</p>')
-        world = card.report['world']
-        blocks.append(
-            f'<article class="card">'
-            f'<div class="card__head"><h3>{html.escape(card.scene)}</h3>'
-            f'<span class="badge badge--{"ok" if world["triangulated"] else ("warn" if world["positions"] else "danger")}">'
-            f'{world["triangulated"]} trianguliert</span></div>'
-            f'{picture}'
-            f'<dl class="facts">'
-            f'<div><dt>Detektionen</dt><dd>{card.report["detection"]["0.3"]["detections"]}</dd></div>'
-            f'<div><dt>Referenzen</dt><dd>{card.report["detection"]["0.3"]["truths"]}</dd></div>'
-            f'<div><dt>Weltpositionen</dt><dd>{world["positions"]}</dd></div>'
-            f'<div><dt>Median-Fehler</dt><dd>{metres(world["median_error_m"])}</dd></div>'
+def signal_class(recall: float) -> str:
+    if recall >= 0.6:
+        return 'ok'
+    return 'warn' if recall >= 0.3 else 'crit'
+
+
+def signal_label(recall: float) -> str:
+    if recall >= 0.6:
+        return 'Figur sicher gefunden'
+    return 'Figur selten gefunden' if recall >= 0.3 else 'Figur meist verfehlt'
+
+
+def scene_card(card: Card, output: Path, width: int = 460, suffix: str = '.jpg') -> str:
+    """Bild plus die drei Zahlen, die die Szene erklärt."""
+    report = card.report
+    recall = report['detection']['0.3']['at_010']['recall']
+    world = report['world']
+    chosen = pick_frame(card)
+    picture = ''
+    if chosen is not None:
+        index, camera = chosen
+        name = f'frames/{card.series}-{card.scene}-{camera}-{index:06d}{suffix}'
+        if annotate(card, index, camera, output / name, width):
+            picture = (f'<figure class="scene-card__media"><img src="{name}" '
+                       f'alt="Ausschnitt aus {html.escape(card.scene)}, Kamera {camera}, Frame {index}: '
+                       f'Referenzbox grün, Detektion orange">'
+                       f'<figcaption>Kamera {camera}, Frame {index} · grün Referenz, orange Detektion</figcaption>'
+                       f'</figure>')
+    if not picture:
+        picture = ('<p class="empty">In 16 Zeitpunkten keine Detektion — deshalb kein Bild. '
+                   'Genau dieser Ausfall ist der Befund.</p>')
+    return (f'<article class="scene-card">'
+            f'<div class="scene-card__head"><h3 class="scene-card__name">{html.escape(card.scene)}</h3>'
+            f'<span class="signal signal--{signal_class(recall)}">{signal_label(recall)} · {percent(recall)}</span>'
+            f'</div>{picture}<dl class="facts">'
+            f'<div><dt>Referenzen</dt><dd>{report["detection"]["0.3"]["truths"]}</dd></div>'
+            f'<div><dt>Detektionen</dt><dd>{report["detection"]["0.3"]["detections"]}</dd></div>'
+            f'<div><dt>trianguliert</dt><dd>{world["triangulated"]} / {world["positions"]}</dd></div>'
+            f'<div><dt>Fehler</dt><dd>{metres(world["triangulated_median_error_m"] or world["median_error_m"])}</dd></div>'
             f'</dl></article>')
-    return '<div class="grid">' + ''.join(blocks) + '</div>'
+
+
+def cards_html(cards: list[Card], output: Path, width: int = 460, suffix: str = '.jpg',
+               limit: int = MAX_CARDS) -> str:
+    ranked = sorted(primary(cards), key=lambda c: -c.report['detection']['0.3']['at_010']['recall'])
+    blocks = [scene_card(card, output, width, suffix) for card in ranked[:limit]]
+    return '<div class="scenes">' + ''.join(blocks) + '</div>'
 
 
 def envelope_chart(cards: list[Card]) -> str:
@@ -259,8 +276,44 @@ def summary(cards: list[Card]) -> dict:
             'with_signal': sum(1 for c in cards if c.report['detection']['0.3']['at_010']['recall'] >= 0.3)}
 
 
+def kpis_html(totals: dict) -> str:
+    tiles = ((totals['scenes'], 'ausgewertete Szenen'),
+             (totals['references'], 'Referenzbeobachtungen'),
+             (totals['detections'], 'Detektionen des Detektors'),
+             (totals['triangulated'], f'Weltpositionen aus 2+ Kameras, von {totals["positions"]}'),
+             (percent(totals['median_recall']), 'Median-Recall über die beiden Review-Serien'),
+             (totals['with_signal'], 'Szenen mit mindestens 30 % Recall'))
+    return ('<dl class="kpis">' + ''.join(
+        f'<div class="kpi"><dd class="kpi__value">{value}</dd><dt class="kpi__label">{html.escape(label)}</dt></div>'
+        for value, label in tiles) + '</dl>')
+
+
+def overview_html(scenes: list[Card], output: Path, width: int, suffix: str) -> str:
+    """Erste Bildschirmseite: was der Detektor kann, in Bildern statt in einer Tabelle."""
+    if not scenes:
+        return ''
+    return ('<section aria-labelledby="ueberblick-titel"><div class="section__title">'
+            '<p class="eyebrow">Das Bild</p><h2 id="ueberblick-titel">Wie gut der Detektor die Figuren findet</h2>'
+            '<p class="lead">Sechs Szenen, aufsteigend sortiert. Jedes Bild ist der Zeitpunkt mit den meisten '
+            'Detektionen; grün ist die Referenz aus dem Simulator, orange die Detektion. Die Zahlen stehen im '
+            'Kopf der Karte, nicht im Bild.</p></div>'
+            f'{cards_html(scenes, output, width, suffix, limit=6)}</section>')
+
+
+def series_section(key: str, title: str, lead: str, group: list[Card], output: Path,
+                   width: int, suffix: str) -> str:
+    chart = envelope_chart(group) if key == 'envelope-c1' else ''
+    return (f'<section aria-labelledby="serie-{html.escape(key)}"><div class="section__title">'
+            f'<p class="eyebrow">Serie {html.escape(key)}</p>'
+            f'<h2 id="serie-{html.escape(key)}">{html.escape(title)}</h2>'
+            f'<h3 hidden>{html.escape(key)}</h3>'
+            f'<p class="lead">{html.escape(lead)}</p></div>'
+            f'{chart}<div class="table-scroll">{series_table(group)}</div>'
+            f'{cards_html(group, output, width, suffix)}</section>')
+
+
 def build(root: Path, output: Path, compact: bool = False) -> Path:
-    width, suffix, limit = (460, '.jpg', 10) if compact else (760, '.png', MAX_CARDS)
+    width, suffix = (300, '.jpg') if compact else (460, '.jpg')
     cards = collect(root)
     if not cards:
         raise ValueError(f'keine score.json unter {root}')
@@ -272,19 +325,18 @@ def build(root: Path, output: Path, compact: bool = False) -> Path:
         shutil.copytree(ui / 'fonts', output / 'fonts', dirs_exist_ok=True)
     shutil.copyfile(ui / 'gallery.css', output / 'gallery.css')
     totals = summary(cards)
-    sections = []
+    reviews = [c for c in cards if c.series in ('review-inference-v2', 'review-v2-inference')]
+    sections = [overview_html(reviews, output, width, suffix)]
     for key, title, lead in SERIES:
         group = [c for c in cards if c.series == key]
-        if not group:
-            continue
-        chart = envelope_chart(group) if key == 'envelope-c1' else ''
-        sections.append(f'<section><h2>{html.escape(title)}</h2><p class="lead">{html.escape(lead)}</p>'
-                        f'{chart}{series_table(group)}{cards_html(group, output, width, suffix, limit)}</section>')
+        if group:
+            sections.append(series_section(key, title, lead, group, output, width, suffix))
     page = f"""<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Alle {totals['scenes']} ausgewerteten Szenen der Seewacht-Simulation mit Recall und Triangulationsfehler.">
 <title>Seewacht — Review-Auswertung</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="base.css">
@@ -292,32 +344,36 @@ def build(root: Path, output: Path, compact: bool = False) -> Path:
 </head>
 <body>
 <header class="app-header"><div class="app-header__inner">
-<a class="brand" href="#"><span class="brand__mark" aria-hidden="true">S</span>Seewacht<span class="brand__sub">Review-Auswertung</span></a>
+<a class="brand" href="../index.html"><span class="brand__mark" aria-hidden="true">≈</span>Seewacht<span class="brand__sub">Review-Auswertung</span></a>
 <p class="note">Alle Zahlen stammen aus gespeicherten Läufen auf synthetischen Szenen. Keine realen Strände, keine Notfalldiagnose.</p>
 </div></header>
 <main>
 <section class="intro">
+<p class="eyebrow">Messungen</p>
 <h1>Was gemessen wurde</h1>
-<p class="lead">{totals['scenes']} ausgewertete Szenen, {totals['references']} Referenzbeobachtungen,
-{totals['detections']} Detektionen, {totals['positions']} Weltpositionen, davon {totals['triangulated']} aus
-mindestens zwei Kameras. Median-Recall {percent(totals['median_recall'])} über die 23 Szenen der beiden
-Review-Serien; {totals['with_signal']} Szenen erreichen 30 % oder mehr. Inferenz lief ohne Referenzen,
-die Auswertung liest sie erst danach. Die beiden unteren Messreihen wechseln bewusst nur eine Größe.</p>
+<p class="lead">{totals['scenes']} ausgewertete Szenen. Inferenz lief ohne Referenzen, die Auswertung
+liest sie erst danach. {totals['with_signal']} von {totals['scenes']} Szenen erreichen 30 % Recall oder mehr —
+ein Ergebnis, das weiter unten in Tabellen steht und hier in Bildern.</p>
+{kpis_html(totals)}
 <div class="alert alert--info"><p><strong>Grenze, die offen bleibt.</strong> Ein kraulender Schwimmer zeigt im Bild nur einen etwa 8 px hohen Kopfstreifen. Bei ROI 1,5 bis 6,0 m bleibt
 diese Höhe gleich; der beste Score liegt bei 0,39 und damit unter der Spurstartschwelle. Näher rendern hilft nicht.
 Sichtbare Zustände — tretend, aktiv, passiv — werden dagegen gefunden und trianguliert.</p></div>
 </section>
 {''.join(sections)}
-<section><h2>Was diese Zahlen nicht sagen</h2><ul class="limits">
+<section aria-labelledby="grenzen-titel"><div class="section__title"><p class="eyebrow">Einordnung</p>
+<h2 id="grenzen-titel">Was diese Zahlen nicht sagen</h2></div>
+<ul class="limits">
 <li>Keine Aussage über reale Strände, echte Menschen oder Rettungssituationen.</li>
 <li>Referenzen sind Oberflächenstichproben, keine Pixelmasken; deshalb ist Recall bei IoU 0,3 das Hauptmaß.</li>
 <li>Beobachtungen über die Zeit, nicht verschiedene Personen.</li>
 <li>Spurstartschwelle und Klassifikator sind unkalibriert.</li>
 </ul></section>
 </main>
-<footer class="app-footer"><div class="app-footer__inner"><p class="app-footer__note">
-Erzeugt mit <code>scripts/build_review_gallery.py</code> aus <code>score.json</code>-Dateien.
-</p></div></footer>
+<footer class="page-footer"><div class="page-footer__inner">
+<p>Erzeugt mit <code>scripts/build_review_gallery.py</code> aus <code>score.json</code>-Dateien.</p>
+<p><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean">Quelltext</a> ·
+<a href="../pipeline.html">Pipeline erklärt</a></p>
+</div></footer>
 </body>
 </html>
 """
