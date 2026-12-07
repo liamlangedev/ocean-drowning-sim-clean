@@ -27,7 +27,7 @@ def label_rows(episode: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
 
 
-def detection_records(rows: list[dict], frame: dict) -> dict[str, list[dict]]:
+def detection_records(rows: list[dict], frame: dict, iou_threshold: float = MATCH_IOU) -> dict[str, list[dict]]:
     index = frame['index']
     truths = {camera: [] for camera in frame['detections']}
     for actor in rows[index]['actors']:
@@ -37,7 +37,7 @@ def detection_records(rows: list[dict], frame: dict) -> dict[str, list[dict]]:
                 truths[camera].append([*box, size_bin(box[2] - box[0]), None])
     records = {}
     for camera, detections in frame['detections'].items():
-        assigned, matched = match([d[:5] for d in detections], [t[:4] for t in truths[camera]], MATCH_IOU)
+        assigned, matched = match([d[:5] for d in detections], [t[:4] for t in truths[camera]], iou_threshold)
         records[camera] = {'video': camera, 'frame': index,
                            'detections': [[*d[:5], a] for d, a in zip(detections, assigned)],
                            'truths': [[*t[:4], t[4], m] for t, m in zip(truths[camera], matched)]}
@@ -78,18 +78,25 @@ def score(episode: Path, result: Path) -> dict:
     frames = data['frames']
     if len(rows) != len(frames):
         raise ValueError(f'{result.name}: {len(frames)} frames in result, {len(rows)} in labels')
-    records = [r for frame in frames for r in detection_records(rows, frame).values()]
-    trip = world_metrics(rows, frames)
     tile = None
     for part in result.stem.split('-'):
         if part.isdigit() and len(part) == 3:
             tile = int(part)
-    return {'scene': episode.name, 'result': str(result), 'tile_size': tile,
-            'match_iou': MATCH_IOU, 'frames': len(frames),
+    detection = {}
+    for iou_threshold in (0.3, 0.5):
+        records = [r for frame in frames for r in detection_records(rows, frame, iou_threshold).values()]
+        detection[str(iou_threshold)] = {
+            'iou': iou_threshold,
             'detections': sum(len(d) for r in records for d in r['detections']),
             'truths': sum(len(r['truths']) for r in records),
-            'detection_at_010': at_threshold(records, 0.10),
-            'detection_at_050': at_threshold(records, 0.50),
+            'at_010': at_threshold(records, 0.10),
+            'at_050': at_threshold(records, 0.50),
+        }
+    trip = world_metrics(rows, frames)
+    return {'scene': episode.name, 'result': str(result), 'tile_size': tile, 'frames': len(frames),
+            'detection': detection,
+            'detection_at_010': detection[str(MATCH_IOU)]['at_010'],
+            'detection_at_050': detection[str(MATCH_IOU)]['at_050'],
             'world': {k: v for k, v in trip.items() if k != 'details'},
             'world_details': trip['details']}
 
@@ -104,8 +111,9 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'reports': report}, indent=1), encoding='utf-8')
     for entry in report:
+        ilo, ihi = entry['detection']['0.3']['at_010'], entry['detection']['0.5']['at_010']
         print(f"{entry['scene']:22s} tile={str(entry['tile_size']):4s} "
-              f"R@.5={entry['detection_at_050']['recall']} R@.1={entry['detection_at_010']['recall']} "
+              f"R@IoU.3/score.1={ilo['recall']} R@IoU.5/score.1={ihi['recall']} "
               f"world n={entry['world']['positions']} med={entry['world']['median_error_m']} "
               f"tri={entry['world']['triangulated']}")
 

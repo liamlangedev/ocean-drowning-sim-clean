@@ -81,7 +81,7 @@ class ScoreTests(unittest.TestCase):
                                               'reprojection_px': 0.5}}])]}), encoding='utf-8')
             report = score(episode, result)
             self.assertEqual(report['tile_size'], 256)
-            self.assertEqual(report['detection_at_050']['recall'], 1.0)
+            self.assertEqual(report["detection"]["0.5"]["at_050"]["recall"], 1.0)
             self.assertEqual(report['world']['triangulated'], 1)
             self.assertAlmostEqual(report['world']['median_error_m'], 0.1)
 
