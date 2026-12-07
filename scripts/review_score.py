@@ -93,7 +93,8 @@ def score(episode: Path, result: Path) -> dict:
             'at_050': at_threshold(records, 0.50),
         }
     trip = world_metrics(rows, frames)
-    return {'scene': episode.name, 'result': str(result), 'tile_size': tile, 'frames': len(frames),
+    return {'scene': episode.name, 'episode': str(episode), 'result': str(result), 'tile_size': tile,
+            'frames': len(frames),
             'detection': detection,
             'detection_at_010': detection[str(MATCH_IOU)]['at_010'],
             'detection_at_050': detection[str(MATCH_IOU)]['at_050'],

@@ -11,6 +11,11 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 
 **Aktueller Projektstatus** (2026-12-07). Der veröffentlichte V4-Stand rendert mit MPFB-Rig. Lokal liegt der neue M1-Nahvergleich mit gepackten MPFB-Hautmasken und separat geriggter Schwimmbekleidung und der kalibrierte Dreikamera-Vergleich vor. Alle 36 Bilder des neuen Rezepts sind dekodiert und validiert. Haut und Schwimmbekleidung sind vom Nutzer optisch freigegeben; die M1-Gesamtabnahme bleibt offen. Die isolierte Staging-Fassung mit der neuen Optik bestand 134 Tests einschließlich Blender/MPFB. Die bisherigen YOLOX-Proben lieferten Detektionen, aber keine frisch bestätigten Spuren und keine Triangulation. Keine neue Großproduktion, kein Training und keine Realwelt-Validierung.
 
+### Abschluss-Zwischenstand (2026-12-07)
+
+- `[x]` Review-Auswertung und Galerie: 31 Szenen gegen Simulatorreferenzen bewertet, Median-Recall 40 % über die 23 Review-Szenen, 137 Weltpositionen (59 trianguliert), triangulierter Median-Fehler 0,028–0,166 m in den fünf besten Szenen. Nachweis: `docs/abschluss-zwischenstand.md`, `docs/m2-review-scenes.md`, `scripts/review_score.py`, `scripts/build_review_gallery.py`, `outputs/quality-v4/m2-autonomous/review-gallery/`.
+- `[x]` Ein-Kamera-Betrieb: `camera.names` erlaubt 1–3 Kameras je Szene; Runtime-Manifest akzeptiert eine Teilmenge. Erkennungsserien kosten ein Drittel der Renderzeit (36–80 s statt 110–325 s). Nachweis: `tests/test_camera_subset.py`, `docs/runtime-schema.md`.
+
 ### V4 main-only implementation status
 - `[x]` M0.1–M0.3: Main-/Remote-Prüfung, Recovery-Archiv, Fast-Forward-Migration. Nachweis: `def546c`, Archiv `evidence-before-v4-20261207-031847.tar.gz`, SHA-256 `b828ca775fe0f602a18b3676dd769c53b386e7903f7297059f112c486b3c9120`.
 - `[x]` M0.4: dirty Evidence-Arbeit kontrolliert übernommen; ursprüngliche tracked/untracked Patches unter `seewacht-recovery/` erhalten. Nachweis: Patches SHA-256 `5ff322593ca8e77f2d31196334cedb43b5be9428a4f7c14ab22f77b59280f226` und `f57629b3232af36531080fdd2e93a795534ffaa0aba23161e9bed596703a047f`.

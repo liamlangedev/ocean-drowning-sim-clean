@@ -2,6 +2,15 @@
 
 Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein darauf trainiertes, zeitliches Klassifikationsmodell. Das Dokument beschreibt eine Forschungs-/Lehrdemo, kein einsatzfaehiges Rettungs- oder Alarmsystem.
 
+## Stand und Auswertung
+
+[Abschluss-Zwischenstand](docs/abschluss-zwischenstand.md): was geprüft ist, welche Grenzen gemessen sind und was offen bleibt. Die [Review-Galerie](outputs/quality-v4/m2-autonomous/review-gallery/index.html) zeigt alle 31 ausgewerteten Szenen mit Kennzahlen, Ausschnitten (Referenz grün, Detektion orange) und den beiden Messreihen; sie ist statisch und ohne Server nutzbar.
+
+```bash
+PYTHONPATH=src python scripts/build_review_gallery.py
+PYTHONPATH=src python scripts/review_score.py "$EPISODE" "$RESULT" --output "$SCORE"
+```
+
 ## Aktuelle Demo – drei feste Turmkameras und Teachable Machine
 
 [Vorführpaket mit 17 Simulationen und YOLOX herunterladen](https://github.com/liamlangedev/ocean-drowning-sim-clean/releases/tag/strand-demo-v2). ZIP entpacken und im entpackten Ordner `python3 -m http.server 8091 --bind 127.0.0.1` starten. Die [Stranddemo](http://127.0.0.1:8091) zeigt alle Szenen und die drei synchronen Kameraperspektiven. Unter **Teachable Machine** stehen vier Beispielklassen und ein Download mit 96 Trainingsbildern bereit.
