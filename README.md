@@ -4,10 +4,13 @@ Projektplanung fuer eine synthetische 3D-Simulation von Personen im Meer und ein
 
 ## Stand und Auswertung
 
-[Abschluss-Zwischenstand](docs/abschluss-zwischenstand.md): was geprüft ist, welche Grenzen gemessen sind und was offen bleibt. Die [Review-Galerie](outputs/quality-v4/m2-autonomous/review-gallery/index.html) zeigt alle 31 ausgewerteten Szenen mit Kennzahlen, Ausschnitten (Referenz grün, Detektion orange) und den beiden Messreihen; sie ist statisch und ohne Server nutzbar.
+[Abschluss-Zwischenstand](docs/abschluss-zwischenstand.md): was geprüft ist, welche Grenzen gemessen sind und was offen bleibt. Die Review-Galerie zeigt alle 31 ausgewerteten Szenen mit Kennzahlen, Ausschnitten (Referenz grün, Detektion orange) und den beiden Messreihen. Sie wird lokal erzeugt (`outputs/` ist nicht versioniert) und ist statisch, also ohne Server nutzbar:
 
 ```bash
 PYTHONPATH=src python scripts/build_review_gallery.py
+# danach outputs/quality-v4/m2-autonomous/review-gallery/index.html im Browser öffnen
+
+# einzelne Szene neu bewerten
 PYTHONPATH=src python scripts/review_score.py "$EPISODE" "$RESULT" --output "$SCORE"
 ```
 

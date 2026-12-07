@@ -10,7 +10,7 @@ Synthetische Szenen erzeugen → YOLOX-Personendetektion pro Kamera → Spur pro
 
 **Szenen und Renderqualität.** Sieben Szenen der ersten Review-Serie und 16 der zweiten sind auf dem Tower gerendert, vollständig dekodiert und validiert (110–325 s je Szene, drei Kameras). Die Figurenoptik ist freigegeben; Bewegungswirkung und Wasserkontakt sind gerendert, aber nicht abgenommen.
 
-**Detektion und Ortung.** Auswertung gegen Simulatorreferenzen, 256-px-Ausschnitte, Detektorschwelle 0,10, Zuordnung bei IoU 0,3 ([vollständige Tabellen](m2-review-scenes.md), [Galerie](../outputs/quality-v4/m2-autonomous/review-gallery/index.html)):
+**Detektion und Ortung.** Auswertung gegen Simulatorreferenzen, 256-px-Ausschnitte, Detektorschwelle 0,10, Zuordnung bei IoU 0,3 ([vollständige Tabellen](m2-review-scenes.md), Galerie unten):
 
 | Kennzahl | Wert |
 |---|---|
