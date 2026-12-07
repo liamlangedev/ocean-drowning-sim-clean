@@ -45,3 +45,26 @@ PYTHONPATH=src python scripts/review_score.py "$EPISODE" "$RESULT" --output "$SC
 ```
 
 Die Auswertung ist reine Nachverarbeitung gespeicherter Läufe; sie braucht weder GPU noch Blender und liest die Referenzen erst nach der Inferenz. Lokale, nicht versionierte Nachweise: `outputs/quality-v4/m2-autonomous/review-set-v1/`, `review-inference-v2/`, `review-set-v2/`, `review-v2-inference/`.
+
+## Messreihe: hilft Nähe? (`envelope-c1`)
+
+Ein Schwimmer, **eine** Kamera (`camera.names: ["C-M"]`), sonst gleiche Szene, nur `camera.roi` verändert. Fünf Szenen, je 16 Zeitpunkte, 640 px, Ausschnitte 256 px.
+
+| ROI | sichtbare Silhouette | Detektionen | davon ≥ 0,50 | bester Score | Recall IoU 0,3 | Weltpositionen |
+|---|---:|---:|---:|---:|---:|---:|
+| 1,5 m | 37,1 × 8,0 px | 4 | 0 | 0,393 | 0,250 | 0 |
+| 2,0 m | 36,6 × 8,1 px | 2 | 0 | 0,361 | 0,125 | 0 |
+| 3,0 m | 37,9 × 7,9 px | 3 | 0 | 0,224 | 0,125 | 0 |
+| 4,0 m | 38,1 × 7,8 px | 4 | 0 | 0,394 | 0,188 | 0 |
+| 6,0 m | 36,8 × 7,8 px | 1 | 0 | 0,307 | 0,062 | 0 |
+
+Die sichtbare **Höhe bleibt bei etwa 8 px**, egal wie klein das ROI wird; nur die Breite des Kopfstreifens liegt konstant bei etwa 37 px. Ein kraulender Schwimmer zeigt im Wasser nur den Kopf; die Abbildungsgröße ändert sich dadurch nicht, und die Detektion bleibt bei Score 0,22–0,39 — unter der Spurstartschwelle von 0,50. Näher rendern ist damit **keine** Lösung.
+
+Daraus folgen drei Optionen, und keine ist eine Code-Reparatur:
+
+1. **Als Grenze akzeptieren.** Bewertet werden Zustände mit sichtbarem Oberkörper (tretend, aktiv, passiv): Recall 0,49–0,75, triangulierte Positionen 0,08–0,28 m Median.
+2. **Eigenen Detektor auf dieser Domäne trainieren.** Setzt validiertes, privates Dataset und einen Trainingslauf voraus.
+3. **Kamerageometrie ändern** (steiler von oben), damit mehr Körper über der Wasserlinie liegt. Kostet neue Kalibrierung und Renderrunde.
+
+Bis zu einer Entscheidung bleibt der Stand: M2/M3 funktionieren für sichtbare Figuren, nicht für kraulende Schwimmer unter der Oberfläche.
+
