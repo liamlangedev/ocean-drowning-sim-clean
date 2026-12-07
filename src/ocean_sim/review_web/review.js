@@ -138,7 +138,7 @@ function renderEvents() {
   $('events').replaceChildren();
   if (!data.events.length) {
     $('events').append(
-      SW.el('div', { class: 'empty' }, SW.el('p', { class: 'empty__title', text: 'Keine Hinweise' }), SW.el('p', { text: 'Keine Spurverlust-Hinweise in dieser Aufnahme.' })),
+      SW.el('div', { class: 'empty' }, SW.el('p', { class: 'empty__title', text: 'Keine Spurverlust-Hinweise' }), SW.el('p', { text: 'Das sagt nichts darüber aus, ob eine Notlage vorliegt.' })),
     );
   }
   for (const event of data.events) $('events').append(eventCard(event, actions.get(event.id)));
@@ -156,7 +156,7 @@ async function init() {
   data = await response.json();
   $('source').textContent = data.source;
   if (data.synthetic) $('mode').textContent = 'Simulation · MP4-Replay';
-  $('threshold').textContent = `Hinweisschwelle: ${SW.clock(data.hint_after_s)}`;
+  $('threshold').textContent = `Zeitschwelle für Spurverlust: ${SW.clock(data.hint_after_s)}`;
   if (data.status !== 'complete') {
     fail(data.detail);
     return;

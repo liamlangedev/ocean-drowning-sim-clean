@@ -51,7 +51,7 @@ def setup():
     if JOB.get('train'):  # noqa: F821
         sh(sys.executable, '-m', 'pip', 'install', '-q', 'transformers==4.57.6', check=False)
         sh(sys.executable, '-c', 'import torch, transformers; print(torch.__version__, torch.cuda.is_available(), transformers.__version__)')
-    if JOB['stage'] in ('train', 'detector'):  # noqa: F821
+    if JOB['stage'] in ('train', 'showcase-train', 'detector'):  # noqa: F821
         return None
     return sh(sys.executable, '-m', 'ocean_sim.install_blender', '--directory', TOOLS).strip().splitlines()[-1]
 
@@ -111,6 +111,14 @@ def main():
     blender = setup()
     gpu = {'OCEAN_CYCLES_DEVICE': 'gpu'}
     py = sys.executable
+    if JOB['stage'] == 'showcase':  # noqa: F821
+        sh(py, '-m', 'pip', 'install', '-q', '--no-deps', 'opencv-python-headless==4.12.0.88')
+        weights = TOOLS/'yolox.onnx'
+        sh('curl', '--fail', '-LsS', '--retry', '3', '--max-time', '180', '-o', weights,
+           'https://huggingface.co/opencv/object_detection_yolox/resolve/78c368f74ce73ee28fc7a1be418a598c71b58b52/object_detection_yolox_2022nov.onnx')
+        sh(py, 'scripts/render_showcase.py', '--blender', blender, '--samples', JOB['samples'], '--count', JOB['count'],  # noqa: F821
+           '--seed-start', JOB['seed_start'], '--output', OUT/'showcase', '--weights', weights, env=gpu, stream=True)  # noqa: F821
+        return
     if JOB['stage'] == 'smoke':  # noqa: F821
         out = OUT/'smoke'
         for samples in (8, 32):
@@ -143,7 +151,7 @@ def main():
         sh(py, '-m', 'ocean_sim.episode', 'validate', '--decode', OUT/'demo-long')
         return
     data = OUT/'pilot'
-    if JOB['stage'] == 'train':  # noqa: F821
+    if JOB['stage'] in ('train', 'showcase-train'):  # noqa: F821
         # Pre-rendered pilot attached as private Kaggle dataset (tar or extracted folder).
         found = sorted(Path('/kaggle/input').rglob('manifest.json')) + sorted(Path('/kaggle/input').rglob('pilot*.tar*'))
         note('input', candidates=[str(f) for f in found[:10]])
@@ -169,6 +177,10 @@ def main():
         sh(py, '-m', 'ocean_sim.train', data/'dataset', '--device', 'cuda', '--batch', JOB.get('batch', 4), *extra)  # noqa: F821
     epochs = JOB.get('epochs', 4)  # noqa: F821
     train('--mode', 'frozen', '--epochs', epochs, '--output', OUT/'frozen')
+    if JOB['stage'] == 'showcase-train':  # noqa: F821
+        train('--mode', 'finetune', '--epochs', epochs, '--output', OUT/'finetune')
+        shutil.copy(data/'dataset'/'manifest.json', OUT/'training-manifest.json')
+        return
     train('--mode', 'finetune', '--epochs', 1, '--output', OUT/'finetune')
     train('--mode', 'finetune', '--epochs', epochs, '--resume', '--output', OUT/'finetune')
     train('--mode', 'fusion', '--epochs', epochs, '--output', OUT/'fusion')

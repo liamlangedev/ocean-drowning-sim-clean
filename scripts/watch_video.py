@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
 from ocean_sim.config import dump
 from ocean_sim.dashboard import Handler
+from ocean_sim.episode import sha256
 from ocean_sim.review import Hints
 from ocean_sim.track import Tracker
 from ocean_sim.ui import asset, pipeline_page
@@ -55,10 +56,11 @@ def analyze(video, output, detect, *, zone, missing_seconds, synthetic=False, mo
     video, output = video.resolve(), output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     stat = video.stat()
-    source = {'path':str(video),'size':stat.st_size,'mtime_ns':stat.st_mtime_ns}
+    source = {'path':str(video),'size':stat.st_size,'mtime_ns':stat.st_mtime_ns,'sha256':sha256(video)}
     dump(output/'source.json',source)
     data = {'source':video.name,'mode':'MP4-Replay','status':'input_error','frames':[],'events':[], 'zone':zone,
-            'hint_after_s':missing_seconds, 'synthetic':synthetic, 'detector':model, 'detail':'Auswertung nicht abgeschlossen'}
+            'source_sha256':source['sha256'], 'hint_after_s':missing_seconds, 'synthetic':synthetic,
+            'detector':model, 'detail':'Auswertung nicht abgeschlossen'}
     dump(output/'review.json',data)
     try:
         import numpy as np
@@ -85,7 +87,7 @@ def analyze(video, output, detect, *, zone, missing_seconds, synthetic=False, mo
                     boxes = [[a+x0,b+y0,c+x0,d+y0,s] for a,b,c,d,s in detections]
                     tracks = tracker.step(i,boxes)
                     hints.step(t,tracks)
-                    data['frames'].append({'t':round(t,6),'tracks':tracks})
+                    data['frames'].append({'t':round(t,6),'tracks':tracks,'detections':len(boxes)})
                 if process.stdout.read(1) or process.wait() != 0:
                     raise ValueError('Dekodierung fehlgeschlagen oder Bildanzahl stimmt nicht')
             finally:
@@ -93,7 +95,7 @@ def analyze(video, output, detect, *, zone, missing_seconds, synthetic=False, mo
                     process.kill()
                     process.wait()
         stat = video.stat()
-        if (stat.st_size,stat.st_mtime_ns) != (source['size'],source['mtime_ns']):
+        if (stat.st_size,stat.st_mtime_ns) != (source['size'],source['mtime_ns']) or sha256(video) != source['sha256']:
             raise ValueError('Die Quelldatei wurde während des Laufs verändert')
         data.update(status='complete',detail='Aufzeichnung vollständig ausgewertet',events=hints.events)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:

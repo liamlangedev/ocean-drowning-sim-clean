@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 LABELS = ("swimming", "treading_safe", "active_drowning", "passive_drowning")
 MOTIONS = {'swimming': ('crawl', 'breaststroke', 'glide'), 'treading_safe': ('steady', 'turn', 'scull'),
@@ -34,7 +35,7 @@ def pair(value, lo, hi, where):
 
 
 def validate(cfg):
-    optional = ('motion_profiles',) if 'motion_profiles' in cfg else ()
+    optional = ('motion_profiles',) if isinstance(cfg, dict) and 'motion_profiles' in cfg else ()
     keys(cfg, (*optional, "version", "seed", "fps", "frames", "width", "height", "wave", "camera", "light", "actors", "sensor"), "scene")
     for k, lo, hi in (("version", 1, 1), ("seed", 0, 2**32 - 1), ("fps", 1, 60),
                       ("frames", 2, 3600), ("width", 80, 3840), ("height", 48, 2160)):
@@ -86,8 +87,17 @@ def digest(value):
 
 
 def dump(path, value):
+    """Atomically save JSON; simultaneous writers never share a staging file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    pending = path.with_suffix(path.suffix + ".pending")
-    pending.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
-    pending.replace(path)
+    raw = json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    pending = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                prefix=f".{path.name}.", suffix=".pending", delete=False) as stream:
+            pending = Path(stream.name)
+            stream.write(raw)
+        pending.replace(path)
+    finally:
+        if pending is not None:
+            pending.unlink(missing_ok=True)

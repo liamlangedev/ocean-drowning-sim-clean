@@ -89,6 +89,14 @@ Auf Nutzerwunsch wird der reproduzierbare Durchlauf vor Detektor-Tuning priorisi
 
 Für den nächsten End-to-End-Schritt zunächst eine einzelne Turmkamera; Eingabe ist ausschließlich ein lokales MP4 und ein manuell gesetztes Wasserrechteck. `watch_video.py` verarbeitet ausgelesene Präsentationszeitstempel, YOLOX-S und den bestehenden Tracker. Nur eine zuvor bestätigte Spur, zuletzt innerhalb der Zone und abseits ihrer Ränder, kann einen Spurverlust-Hinweis auslösen. Normaler Dateischluss verlängert keine Spurverlust-Zeit. Ein Inferenz- oder Lesefehler stoppt die Auswertung und unterdrückt Hinweise aus dem unvollständigen Lauf. Die Konsole ist auf Loopback beschränkt; Entscheidungen bleiben im lokalen JSON-Protokoll. Keine Simulatorlabels, Mehrkamera-Karte, Alarmierung oder Feldtauglichkeitsaussage. RTSP und Mehrkamera-Zuordnung folgen separat.
 
+## Lokale Zuverlässigkeit statt neuer Features (2026-12-07)
+
+Auf Nutzerwunsch werden während der Kaggle-Warteschlange kleine lokale Zuverlässigkeitsfehler vor neuen Features priorisiert. Der tatsächliche UI-Rework mit der uncommitteten Erkennungsdemo liegt unter `/tmp/kilo/ods-ui-rework`; die ältere Desktop-Kopie ist nicht dessen Quellstand. Bestehende Änderungen bleiben erhalten.
+
+- Konfigurationsprüfung: JSON-Wurzeln wie `null`, `true` oder Zahlen werden als verständlicher Validierungsfehler (`scene: Objekt erwartet`) zurückgewiesen, bevor optionale Schlüssel gelesen werden.
+- JSON-Speicherung: Jeder Schreibvorgang erhält eine eigene temporäre Datei im Zielverzeichnis und ersetzt das Ziel atomar. Gleichzeitige Schreiber erzeugen kein gemeinsames `.pending`-Rennen; bei fehlgeschlagenem Ersetzen bleibt die alte Datei erhalten und die temporäre Datei wird entfernt. Bei gleichzeitigem Ersetzen gewinnt weiterhin der letzte Schreiber; keine Transaktion zum Zusammenführen von Änderungen und keine Zusage zur Dauerhaftigkeit bei Stromausfall.
+- Nachweis: Beide Fehler vor dem Fix reproduziert; sechs Regressionstests in `tests/test_config.py`; gesamte vorhandene Suite mit 55 Tests bestanden, zusätzlicher Test mit 100 Speichervorgängen auf vier Threads ohne Restdateien. Kein Modelltraining, keine neuen Gewichte und keine Änderung der Datensplits oder UI.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

@@ -9,7 +9,26 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` Erledigt und verifiziert
 - `[!]` Blockiert; Grund und benoetigte Entscheidung eintragen
 
-**Aktueller Projektstatus** (2026-12-06). Die Demo umfasst 17 Strandsimulationen, zehn Bewegungsprofile in den acht neuen Rastervorschauen, YOLOX-S und Tracks je Kamera. Die drei festen Kameraperspektiven und der manuelle Teachable-Machine-Bildversuch sind im Vorführpaket enthalten. Die acht Pilotepisoden stammen aus CI 46487682313, der zusätzliche Rundblick aus dem gespeicherten Renderlauf `ocean-sim-demo-long`. Die früher geplanten Produktphasen 6–14 sind zurückgestellt. Der neue Wasserband-Framepfad und der Ein-Befehl-Visionlauf mit YOLOX, Tracks und optionalem Replay sind lokal verifiziert;  die lokale Wache verarbeitet jetzt auch eine einzelne MP4 ohne Simulatorlabels. Seit dem 2026-12-06 nutzen alle Web-Oberflächen (Stranddemo, Wache, Replay) ein gemeinsames Designsystem unter `src/ocean_sim/ui`; `docs/pipeline.html` erklärt die Pipeline mit elf Stufen. Offen sind die visuelle Pilotfreigabe, der manuelle Trainingsversuch, Live-Eingang und Feldtest.
+**Aktueller Projektstatus** (2026-12-07). Die UI-Rework-Historie wurde per Fast-Forward auf den dauerhaften Checkout `/home/lilat320/Projekte/ocean-drowning-sim-clean` auf `main` übernommen; der alte dirty Worktree ist als Recovery-Archiv mit SHA-256 unter `/home/lilat320/Projekte/seewacht-recovery/` gesichert. Die ersten V4-Bausteine sind implementiert und getestet: simulatorfreier Runtime-Manifestvertrag ohne Ground Truth, Hash-/Kalibrierungsprüfung, synchronisierte `FrameSource` und gemeinsamer Klassifikator-Scorevertrag. Die alte 55-Test-Suite und die neuen 13 Runtime-/Klassifikator-Tests bestehen im Projektvenv. Die eigentliche Blender-Asset-Überarbeitung, detektorgetriebene Mehrkamera-Zuordnung, echte Teachable-Machine-Exportintegration, ViViT-Checkpoint und Golden Run sind noch offen; keine neue Großproduktion oder Modellmetrik wird deshalb als abgeschlossen ausgegeben.
+
+### V4 main-only implementation status
+- `[x]` M0.1–M0.3: Main-/Remote-Prüfung, Recovery-Archiv, Fast-Forward-Migration. Nachweis: `def546c`, Archiv `evidence-before-v4-20261207-031847.tar.gz`, SHA-256 `b828ca775fe0f602a18b3676dd769c53b386e7903f7297059f112c486b3c9120`.
+- `[x]` M0.4: dirty Evidence-Arbeit kontrolliert übernommen; ursprüngliche tracked/untracked Patches unter `seewacht-recovery/` erhalten. Nachweis: Patches SHA-256 `5ff322593ca8e77f2d31196334cedb43b5be9428a4f7c14ab22f77b59280f226` und `f57629b3232af36531080fdd2e93a795534ffaa0aba23161e9bed596703a047f`.
+- `[x]` M0.5: reproduzierbare `inference`-Abhängigkeit und Runtime-Dokumentation begonnen. Nachweis: `pyproject.toml`, `uv.lock`, `docs/runtime-schema.md`.
+- `[x]` M2.1–M2.3: Runtimevertrag, Ground-Truth-Key-Sperre, Zeit-/Hash-/Kalibrierungsprüfung. Nachweis: `tests/test_runtime_contracts.py`, 6 Tests.
+- `[x]` M2.5: synchronisierte Bildquelle. Nachweis: `src/ocean_sim/runtime/source.py`, `tests/test_runtime_source.py`, 3 Tests.
+- `[x]` M4.1: labelnamensbasierter Klassifikatorvertrag und explizite TM-Scoreaggregation. Nachweis: `src/ocean_sim/runtime/classifiers.py`, `tests/test_classifier_contract.py`, 4 Tests.
+- `[-]` Nächster Integrationsblock: Runtime-Export aus wasserbandbasierten Episoden, per-Kamera-Detektion/Tracking und beobachtete Trackfenster.
+- `[!]` M1.2/M1.4: besseres Rigged-Human-Asset blockiert bis zu einer ausdrücklichen Berechtigung; die frühere MPFB-Ablehnung wird nicht umgangen.
+
+**Erkennungsdemo (in Arbeit, 2026-12-07):** Synthetische Positiv- und Kontrollclips, reproduzierbare YOLOX-Spuren und getrennte Video-Klassifikation auf dem UI-Rework. Keine Notfalldiagnose und keine Änderung an der bisherigen Veröffentlichung.
+
+## Lokale Zuverlässigkeit (Nutzerpriorität 2026-12-07)
+
+- Status: `[x]`
+- Aufgabe: Ohne Training oder große Renderläufe konkrete Fehler in Konfigurationsprüfung und JSON-Speicherung reproduzieren und mit Regressionstests beheben. Bestehende uncommittete Erkennungsdemo unverändert erhalten.
+- Abnahme: Ungültige JSON-Wurzelwerte melden `ValueError`; parallele Schreibvorgänge verwenden getrennte temporäre Dateien; Fehler beim Speichern beschädigen kein vorhandenes JSON. Tests ohne Modell-/Netzwerkzugriff.
+- Nachweis: Baseline 49 Tests; nach zwei zuerst reproduzierten Fehlern sechs neue Regressionstests in `tests/test_config.py`, vollständige Suite mit 55 Tests bestanden (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src /home/lilat320/Schreibtisch/ocean-drowning-sim/.venv/bin/python -m unittest discover -s tests -q`). Zusätzlich 100 konkurrierende Speichervorgänge auf vier Threads: gültiges JSON, keine temporären Restdateien. Kein Training oder großer Renderlauf.
 
 ## Phase 0: Colab und Repository vorbereiten
 
@@ -413,6 +432,8 @@ Auf Nutzerwunsch vom 2026-11-30 priorisiert (siehe [Produktplan](docs/product-pl
 | 2026-12-02 | Lokale MP4-Wache mit YOLOX, Spurverlust-Hinweisen, Zeitsprung und Entscheidungsprotokoll. | `scripts/watch_video.py`, `outputs/watch-replay/`, 41 Tests einschließlich kaputter Quelle und HTTP-Log. |
 
 | 2026-12-06 | Auf Nutzerwunsch: gemeinsames Designsystem für Stranddemo, Wache und Replay-Dashboard; Pipeline-Erklärseite mit Flussdiagramm und elf Stufen. | 5.2a, 5.2b; `src/ocean_sim/ui/`, `src/ocean_sim/ui.py`, `docs/pipeline.html`, `tests/test_ui.py`, Branch `ui/rework`. |
+
+| 2026-12-07 | Auf Nutzerwunsch lokale Zuverlässigkeit statt weiterer Features: ungültige Konfigurationswurzeln verständlich zurückgewiesen, konkurrierende JSON-Speicherung und Fehlerbereinigung abgesichert; vorhandene Erkennungsdemo erhalten. | `tests/test_config.py` (6 Regressionstests), gesamte Suite 55 Tests bestanden; 100 konkurrierende Speichervorgänge ohne Restdateien. |
 
 ## Regeln zum Abhaken
 

@@ -13,6 +13,7 @@
   <script defer src="ui/ui.js"></script>
   <script defer src="station.js"></script>
   <script defer src="pipeline.js"></script>
+  <script defer src="evidence.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
@@ -27,6 +28,7 @@
       <nav class="nav" aria-label="Hauptnavigation">
         <a class="nav__link" href="#simulationen">Simulationen</a>
         <a class="nav__link" href="#analyse">Bildanalyse</a>
+        <a class="nav__link" href="#erkennung">Erkennung</a>
         <a class="nav__link" href="#auswertung">Auswertung</a>
         <a class="nav__link" href="pipeline.html">Pipeline</a>
       </nav>
@@ -41,6 +43,7 @@
         <p class="eyebrow">Synthetische Daten · drei feste Turmkameras</p>
         <h1 id="simulationen-titel" class="title">Strandsimulationen</h1>
         <p class="lead">Wähle eine Szene, eine Kamera und einen Analyseschritt. Boxen, Positionen und Modellscores stammen aus der Simulation, nicht aus Aufnahmen echter Personen.</p>
+        <div class="cluster"><a class="btn btn--primary" href="#erkennung">Erkennung in der Simulation</a></div>
       </div>
 
       <ol id="analyse" class="steps" aria-label="Analyseschritt">
@@ -89,6 +92,18 @@
           <div id="readout" class="stack"></div>
           <canvas width="660" height="280" id="plot" class="plot" role="img" aria-label="Positionen in der simulierten Wasserfläche" hidden></canvas>
         </div>
+      </section>
+
+      <section id="erkennung" class="section" aria-labelledby="erkennung-titel">
+        <div class="section__head">
+          <p class="eyebrow">Zwei synthetische Beispiele · Sichtung in der Wache</p>
+          <h2 id="erkennung-titel">Erkennung in der Simulation</h2>
+          <p class="lead">Vergleiche eine Szene ohne Notlage mit einer simulierten Notlage. Die Szenenlabels beschreiben den Simulator, nicht die Entscheidung eines Modells.</p>
+          <p class="muted small"><strong>YOLOX</strong> zählt Personenboxen über alle Bilder der jeweiligen Aufnahme, nicht einzelne Personen. <strong>Spurverlust</strong> ist ein Prüfhinweis, kein Notlagen-Nachweis. Der <strong>Klassifikator-Score</strong> ist der höchste gespeicherte Wert für aktive und passive Notlage zusammen aus einem ausgewerteten Clip. Er ist nicht kalibriert und löst keinen Alarm aus.</p>
+        </div>
+        <p id="evidence-status" class="muted small" role="status">Erkennungsdaten werden geladen …</p>
+        <div id="evidence-examples" class="grid grid--2"></div>
+        <noscript><p>Für die Erkennungsdaten muss JavaScript aktiviert sein.</p></noscript>
       </section>
 
       <div class="section__head section__head--row library-head">
