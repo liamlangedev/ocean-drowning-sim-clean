@@ -1,0 +1,99 @@
+/* Startseite unter docs/index.html. Nur Tokens aus tokens.css. */
+
+main {
+  max-width: 62rem;
+  padding-block: var(--space-12) var(--space-16);
+  display: grid;
+  gap: var(--space-12);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--c-text-3);
+  font-size: 0.75rem;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: var(--tracking-tight);
+  max-width: 24ch;
+}
+
+h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.375rem;
+}
+
+.lead {
+  margin: 0 0 var(--space-6);
+  color: var(--c-text-2);
+  max-width: 62ch;
+}
+
+.lead-block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.kpi__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kpi__label {
+  color: var(--c-text-3);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.figure {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.figure img,
+img.wide {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+figcaption {
+  color: var(--c-text-3);
+  font-size: 0.8125rem;
+  max-width: 70ch;
+}
+
+.page-footer__inner {
+  max-width: 62rem;
+  gap: var(--space-2) var(--space-5);
+  flex-wrap: wrap;
+}

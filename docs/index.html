@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Seewacht: synthetische Strandszenen, Mehrkamera-Detektion und Triangulation mit gemessenen Zahlen und dokumentierten Grenzen. Forschungsdemo, kein Rettungssystem.">
+<title>Seewacht — Badeaufsicht aus mehreren Kameras</title>
+<link rel="stylesheet" href="ui/tokens.css">
+<link rel="stylesheet" href="ui/base.css">
+<link rel="stylesheet" href="ui/home.css">
+</head>
+<body>
+<header class="app-header"><div class="app-header__inner">
+<a class="brand" href="#top"><span class="brand__mark" aria-hidden="true">≈</span>Seewacht<span class="brand__sub">Forschungsdemo</span></a>
+<nav class="nav" aria-label="Seitennavigation">
+<a class="nav__link" href="pipeline.html">Pipeline</a>
+<a class="nav__link" href="review-gallery/">Auswertung</a>
+<a class="nav__link" href="https://github.com/liamlangedev/ocean-drowning-sim-clean">Quelltext</a>
+</nav>
+</div></header>
+<main id="top" class="container">
+<section class="lead-block">
+<p class="eyebrow">Synthetische Strandszenen · Mehrkamera</p>
+<h1>Eine Person im Wasser finden, ausrechnen, wo sie ist — und ehrlich sagen, wo das aufhört.</h1>
+<p class="lead">Drei kalibrierte Kameras, ein gepinnter Open-Source-Detektor, Triangulation bis zur Position.
+Alles synthetisch gerendert: keine echten Strände, keine Rettungsentscheidung. Jede Zahl hier stammt aus
+einem gespeicherten Lauf, den man nachrechnen kann.</p>
+<dl class="kpis"><div class="kpi"><dd class="kpi__value">31</dd><dt class="kpi__label">Szenen gerendert und ausgewertet</dt></div><div class="kpi"><dd class="kpi__value">59</dd><dt class="kpi__label">Weltpositionen aus 2+ Kameras, von 137</dt></div><div class="kpi"><dd class="kpi__value">40 %</dd><dt class="kpi__label">Median-Recall über beide Review-Serien</dt></div><div class="kpi"><dd class="kpi__value">8 px</dd><dt class="kpi__label">Kopfhöhe eines Kraulschwimmers im Bild</dt></div></dl>
+</section>
+
+<figure class="figure">
+<img src="img/hero.jpg" alt="Dieselbe Szene aus drei Kameras, die Person im gelben Ring markiert">
+<figcaption>Eine Szene, ein Zeitpunkt, drei Kameras. Die Person ist 17 px hoch im 1280-px-Bild — das ist das eigentliche Problem.</figcaption>
+</figure>
+
+<section>
+<h2>Die Kette</h2>
+<img class="wide" src="img/pipeline.svg" alt="Verarbeitungskette: Szenen, Detektion, Spur, Zuordnung, Position, Zustand, Hinweis">
+<p class="lead">Jede Stufe schreibt ein Artefakt, das die nächste liest. Detektion und Spur brauchen eine Kamera,
+Zuordnung und Triangulation mindestens zwei, die Anwendung nutzt drei. <a href="pipeline.html">Stufe für Stufe erklärt</a>.</p>
+</section>
+
+<section>
+<h2>Was die Szenen zeigen</h2>
+<img class="wide" src="img/scenes.jpg" alt="Sechs Szenen von ruhiger See bis Gegenlicht mit Recall je Szene">
+<p class="lead">Wasser, Licht, Wellenhöhe und Figurenzahl variieren. Der Recall fällt dort, wo die Silhouette
+verschwindet: 100 % bei einer Figur im flachen Wasser, 0 % bei einem Kraulschwimmer. <a href="review-gallery/">Alle 31 Szenen</a>.</p>
+</section>
+
+<section>
+<h2>Position im Wasser</h2>
+<img class="wide" src="img/triangulation.svg" alt="Draufsicht: berechnete Positionen gegen die Referenz des Simulators">
+<p class="lead">Orange: aus den Kamerabildern berechnet. Grün: Referenz des Simulators. Ein Median von
+Zentimetern auf einer 59-Punkt-Messung — <a href="review-gallery/">die Fehlerverteilung je Szene steht in der Auswertung</a>.</p>
+</section>
+
+<section>
+<h2>Wo es aufhört</h2>
+<img class="wide" src="img/envelope.svg" alt="Recall über ROI-Größe: keine Verbesserung beim Näherrendern">
+<p class="lead">Näher rendern hilft nicht, steiler stellen auch nicht. Ein auf dieser Domäne trainierter Detektor
+wäre die nächste Stufe — das ist eine Entscheidung, kein Bugfix. <a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/blob/main/docs/abschluss-zwischenstand.md">Abschlussstand</a>.</p>
+</section>
+</main>
+<footer class="page-footer"><div class="page-footer__inner">
+<p>Forschungsdemo, nicht kommerziell. Keine Aussage über reale Strände oder Menschen.</p>
+<p><a href="https://github.com/liamlangedev/ocean-drowning-sim-clean">Quelltext</a> · <a href="pipeline.html">Pipeline</a> · <a href="review-gallery/">Auswertung</a></p>
+</div></footer>
+</body>
+</html>

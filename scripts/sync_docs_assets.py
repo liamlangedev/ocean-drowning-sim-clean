@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / 'src' / 'ocean_sim' / 'ui'
 DOCS = ROOT / 'docs'
-SHARED = ('tokens.css', 'base.css')
+SHARED = ('tokens.css', 'base.css', 'home.css', 'gallery.css')
 PAGES = ('pipeline.html',)
 # Seiten, die auf docs/ liegen und damit nur relativ adressieren dürfen.
 LEGACY_PREFIX = '../src/ocean_sim/ui/'

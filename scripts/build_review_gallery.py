@@ -391,6 +391,8 @@ def main() -> None:
     args = parser.parse_args()
     index = build(args.root, args.output, args.compact)
     print(index)
+    from build_landing_page import build as build_landing
+    print(build_landing(summary(collect(args.root))))
 
 
 if __name__ == '__main__':
