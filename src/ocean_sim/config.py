@@ -12,6 +12,12 @@ MOTIONS = {'swimming': ('crawl', 'breaststroke', 'glide'), 'treading_safe': ('st
 CAMERAS = ("C-L", "C-M", "C-R")
 
 
+def camera_names(cfg):
+    """Camera subset declared by the scene; defaults to the full three-camera cluster."""
+    camera = cfg.get("camera") if isinstance(cfg, dict) else None
+    return tuple(camera.get("names", CAMERAS)) if isinstance(camera, dict) else CAMERAS
+
+
 def keys(value, expected, where):
     if not isinstance(value, dict):
         raise ValueError(f"{where}: Objekt erwartet")
@@ -60,7 +66,12 @@ def validate(cfg):
     pair(wave["drift"], -0.5, 0.5, "wave.drift")
     # Older manifests are still replayable with the original target and full-frame crop.
     cam_keys = ("baseline", "height", "distance", "fov_degrees", "roi")
-    keys(cam, (*cam_keys, *(k for k in ("target_height", "water_band_top") if isinstance(cam,dict) and k in cam)), "camera")
+    keys(cam, (*cam_keys, *(k for k in ("target_height", "water_band_top", "names") if isinstance(cam,dict) and k in cam)), "camera")
+    if "names" in cam:
+        names = cam["names"]
+        if (not isinstance(names, list) or not names or len(names) > len(CAMERAS)
+                or len(set(names)) != len(names) or any(n not in CAMERAS for n in names)):
+            raise ValueError(f"camera.names: 1–{len(CAMERAS)} eindeutige Einträge aus {CAMERAS} erwartet")
     number(cam.get("target_height",0),-5,8,"camera.target_height")
     number(cam.get("water_band_top",0),0,.8,"camera.water_band_top")
     keys(light, ("energy", "azimuth_degrees", "altitude_degrees"), "light")

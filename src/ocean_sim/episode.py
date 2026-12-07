@@ -14,7 +14,7 @@ import time
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-from .config import CAMERAS, digest, dump, load, validate
+from .config import CAMERAS, camera_names, digest, dump, load, validate
 from .physics import cameras, cropped_camera, water_render_box
 
 SCRIPT = Path(__file__).resolve().parents[2]/'scripts/blender_episode.py'
@@ -84,12 +84,13 @@ def check_episode(root, decode=False):
         frame_only = profile == 'water-frames'
         if frame_only and (meta['videos'] or sha256(artifact(root, meta['labels'])) != meta['labels_sha256']):
             raise ValueError('Das Frameprofil enthält Videos oder der Label-Hash stimmt nicht')
+        names = camera_names(cfg)
         for key in ('cameras', 'projection', 'images' if frame_only else 'videos'):
-            if set(meta[key]) != set(CAMERAS):
-                raise ValueError(f'{key}: Dreikamera-Cluster erforderlich')
+            if set(meta[key]) != set(names):
+                raise ValueError(f'{key}: Kameras der Szene müssen übereinstimmen')
         nominal = cameras(cfg) if frame_only else None
         w,h,n,fps = (cfg[k] for k in ('width','height','frames','fps'))
-        for name in CAMERAS:
+        for name in names:
             cam = meta['cameras'][name]
             ww, hh = w, h
             if frame_only:
@@ -158,7 +159,7 @@ def check_episode(root, decode=False):
                 vector([a['water_height_m'],a['head_water_offset_m']], 2, 'water')
                 if not isinstance(a['motion_state'],str) or type(a['submerged_head_center']) is not bool:
                     raise ValueError(f'Frame {i}: Zustandsformat')
-                if set(a['views']) != set(CAMERAS):
+                if set(a['views']) != set(names):
                     raise ValueError(f'Frame {i}: unvollständige Ansichten')
                 for camera, view in a['views'].items():
                     box = view['bbox_xyxy_px']
@@ -296,14 +297,14 @@ def render(config, destination, *, blender='blender', engine='cycles', samples=4
             raise ValueError('V4 recipe/asset changed during render')
         if water_only:
             meta.update(media_profile=media_profile, labels_sha256=sha256(root/meta['labels']),
-                        images={cam: {'sha256': [sha256(root/frame_path(cam, i)) for i in range(cfg['frames'])]} for cam in CAMERAS},
+                        images={cam: {'sha256': [sha256(root/frame_path(cam, i)) for i in range(cfg['frames'])]} for cam in camera_names(cfg)},
                         elapsed_seconds=round(time.perf_counter()-started,3))
             dump(root/'episode.json',meta)
             check_episode(root,decode=True)
             root.rename(destination)
             return meta, True
         (root/'videos').mkdir()
-        for camera in CAMERAS:
+        for camera in camera_names(cfg):
             source = root/'frames'/camera
             variants = {key: root/key/camera for key in ('degraded','overlay')}
             for directory in variants.values():

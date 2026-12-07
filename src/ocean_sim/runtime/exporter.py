@@ -8,7 +8,6 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
-from ocean_sim.config import CAMERAS
 from ocean_sim.episode import check_episode, frame_path
 from .contracts import validate_manifest
 
@@ -36,7 +35,8 @@ def export_runtime(episode: str | Path, destination: str | Path) -> dict:
         "timestamps_s": timestamps,
         "cameras": {},
     }
-    for camera in CAMERAS:
+    cameras_used = list(meta["cameras"])
+    for camera in cameras_used:
         calibration = meta["cameras"][camera]
         manifest["cameras"][camera] = {
             "calibration": {
@@ -55,7 +55,7 @@ def export_runtime(episode: str | Path, destination: str | Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".runtime-export-", dir=destination.parent) as temp:
         staging = Path(temp) / destination.name
-        for camera in CAMERAS:
+        for camera in cameras_used:
             for index in range(cfg["frames"]):
                 relative = frame_path(camera, index)
                 source = episode / relative

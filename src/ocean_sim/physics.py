@@ -3,6 +3,8 @@
 import math as m
 from random import Random
 
+from .config import camera_names
+
 
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
@@ -142,6 +144,8 @@ def cameras(cfg):
     w, h = cfg["width"], cfg["height"]
     out = {}
     for name, x, extra in (("C-L", -c["baseline"]/2, 0), ("C-M", 0, .4), ("C-R", c["baseline"]/2, 0)):
+        if name not in camera_names(cfg):
+            continue
         center = (x, -c["distance"], c["height"] + extra)
         forward = unit(sub((0, 0, c.get('target_height',0)), center))
         right = unit(cross(forward, (0, 0, 1)))
