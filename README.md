@@ -2,7 +2,7 @@
 
 Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und Triangulation bis zur Position im Wasser — mit ehrlichen Zahlen und gemessenen Grenzen.
 
-![Drei Kameras derselben Szene, je mit Referenz- und Detektionsbox](docs/img/hero.jpg)
+<img alt="Drei Kameras derselben Szene, je mit Referenz- und Detektionsbox" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/hero.jpg" width="900">
 
 <sub>Eine Szene, ein Zeitpunkt, drei kalibrierte Kameras — links und rechts schräg, in der Mitte frontal. Der gelbe Ring markiert dieselbe Person: 17 px hoch im 1280-px-Bild. Genau darum geht es hier.</sub>
 
@@ -22,7 +22,7 @@ Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und 
 
 ## Was es macht
 
-![Verarbeitungskette](docs/img/pipeline.svg)
+<img alt="Verarbeitungskette" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/pipeline.svg" width="900">
 
 Szenen erzeugen → detektieren → pro Kamera verfolgen → dieselbe Person über Kameras zuordnen → Position im Wasser berechnen → Zustand bewerten → Hinweis mit Bildbeleg für den Menschen.
 
@@ -32,7 +32,7 @@ Jede Stufe hat einen eigenen Fehlermodus und wird einzeln gegen Simulatorreferen
 
 ### Was die Szenen zeigen
 
-![Sechs Szenen: ruhige See, Gegenlicht, raues Wasser, mehrere Figuren](docs/img/scenes.jpg)
+<img alt="Sechs Szenen: ruhige See, Gegenlicht, raues Wasser, mehrere Figuren" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/scenes.jpg" width="900">
 
 Sechs von 31 Szenen mit demselben Detektor. Wasser, Licht, Wellenhöhe, Figurenzahl und Abstand zur Kamera werden variiert — und der Recall fällt dort, wo die Silhouette verschwindet: 100 % bei einer Figur im flachen Wasser, 0 % bei einem Kraulschwimmer, von dem nur die Kopfoberseite zu sehen ist. Alle 31 Szenen stehen in der [Review-Galerie](https://liamlangedev.github.io/ocean-drowning-sim-clean/review-gallery/).
 
@@ -53,23 +53,23 @@ Sechs von 31 Szenen mit demselben Detektor. Wasser, Licht, Wellenhöhe, Figurenz
 
 Median-Recall über die 23 Szenen der beiden Review-Serien: **40 %**; 15 Szenen erreichen 30 % oder mehr. 256-px-Ausschnitte sind durchgängig die beste Wahl — 384 px wurde in sechs Szenen gegengeprüft und war nie besser.
 
-![Übersicht und Ausschnitt derselben Figur: grün Referenz, orange Detektion](docs/img/zoom.jpg)
+<img alt="Übersicht und Ausschnitt derselben Figur: grün Referenz, orange Detektion" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/zoom.jpg" width="900">
 
 Dieselbe Figur, einmal im ganzen Wasserband und einmal vierfach vergrößert. Grün = Referenz des Simulators, orange = Detektion. Die Referenz umfasst nur den sichtbaren Teil der Person — deshalb ist IoU 0,3 das Hauptmaß und nicht 0,5: ein korrekter Treffer erreicht oft nur 0,3 bis 0,5, weil die Boxen unterschiedlich groß sind, nicht weil die Person verfehlt wurde.
 
 ### Position im Wasser
 
-![Draufsicht: berechnete Positionen gegen Referenz, elf Triangulationen einer Figur](docs/img/triangulation.svg)
+<img alt="Draufsicht: berechnete Positionen gegen Referenz, elf Triangulationen einer Figur" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/triangulation.svg" width="900">
 
 Elf Triangulationen einer Figur aus `mixed-high-res`, Draufsicht. Orange: aus den Kamerabildern berechnet, grün: Referenz des Simulators. Median 0,04 m Abweichung, 90 % unter 0,27 m. Über alle drei Figuren der Szene liegt der Median bei 0,17 m (Tabelle oben) — die Ausreißer sind Figuren am Bildrand mit nur zwei Ansichten.
 
-![Detektionen, bestätigte Spuren und Triangulation je Zeitpunkt](docs/img/timeline.svg)
+<img alt="Detektionen, bestätigte Spuren und Triangulation je Zeitpunkt" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/timeline.svg" width="900">
 
 Derselbe Lauf über 16 Zeitpunkte: Detektionen und bestätigte Spuren je Zeitpunkt, darunter die Zeitpunkte mit gültiger Position. Die Lücken sind der eigentliche Befund — eine Spur existiert nur, wenn genug Treffer zusammenkommen.
 
 ### Der Befund, der bleibt
 
-![Recall über ROI-Größe](docs/img/envelope.svg)
+<img alt="Recall über ROI-Größe" src="https://raw.githubusercontent.com/liamlangedev/ocean-drowning-sim-clean/main/docs/img/envelope.svg" width="900">
 
 Ein kraulender Schwimmer zeigt im Bild nur einen etwa **8 px hohen Kopfstreifen**. Zwei Messreihen schließen die naheliegenden Auswege aus:
 
