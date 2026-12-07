@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 216" width="1160" height="216" role="img" aria-label="Verarbeitungskette: Szenen, Detektion, Spur, Zuordnung, Position, Zustand, Hinweis">
+<rect width="1160" height="216" fill="#ffffff"/>
+<rect x="-4" y="70" width="148" height="104" rx="10" fill="#f0f1ec" stroke="#d6dbd3"/>
+<text x="70.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Szenen</text>
+<text x="70.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Blender, 3 kalibrierte</text>
+<text x="70.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Kameras, Labels</text>
+<path d="M 148 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 160 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="166" y="70" width="148" height="104" rx="10" fill="#f0f1ec" stroke="#d6dbd3"/>
+<text x="240.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Detektion</text>
+<text x="240.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">YOLOX-S, 256-px-</text>
+<text x="240.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Ausschnitte</text>
+<path d="M 318 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 330 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="336" y="70" width="148" height="104" rx="10" fill="#f0f1ec" stroke="#d6dbd3"/>
+<text x="410.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Spur</text>
+<text x="410.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">pro Kamera,</text>
+<text x="410.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Bestätigung</text>
+<path d="M 488 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 500 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="506" y="70" width="148" height="104" rx="10" fill="#f0f1ec" stroke="#d6dbd3"/>
+<text x="580.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Zuordnung</text>
+<text x="580.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">dieselbe Person</text>
+<text x="580.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">über Kameras</text>
+<path d="M 658 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 670 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="676" y="70" width="148" height="104" rx="10" fill="#e2efec" stroke="#d6dbd3"/>
+<text x="750.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Position</text>
+<text x="750.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Triangulation,</text>
+<text x="750.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">sonst Wasser-Ebene</text>
+<path d="M 828 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 840 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="846" y="70" width="148" height="104" rx="10" fill="#f0f1ec" stroke="#d6dbd3"/>
+<text x="920.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Zustand</text>
+<text x="920.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Klassifikator auf</text>
+<text x="920.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Ausschnitten</text>
+<path d="M 998 122.0 l 12 0" stroke="#5d6d66" stroke-width="2"/><path d="M 1010 122.0 l -6 -4 l 0 8 z" fill="#5d6d66"/>
+<rect x="1016" y="70" width="148" height="104" rx="10" fill="#e2efec" stroke="#d6dbd3"/>
+<text x="1090.0" y="96" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#14211f">Hinweis</text>
+<text x="1090.0" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">Ort, Bild, Verlauf</text>
+<text x="1090.0" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5d6d66">für den Menschen</text>
+<text x="580.0" y="30" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5d6d66">Detektion und Spur brauchen eine Kamera · Zuordnung und Triangulation mindestens zwei · die Anwendung nutzt drei</text>
+<rect x="670" y="188" width="160" height="26" rx="13" fill="#fdeee4"/>
+<text x="750.0" y="206" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#c2410c">hier entscheidet sich alles</text>
+</svg>

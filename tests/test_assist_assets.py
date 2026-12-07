@@ -1,5 +1,6 @@
 from http.client import HTTPConnection
 from pathlib import Path
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,8 @@ class AssistAssetTests(unittest.TestCase):
                     worker.join()
 
     def test_wheel_contains_assist_web_assets_needed_for_offline_serve(self):
+        if importlib.util.find_spec('setuptools') is None:
+            self.skipTest('setuptools fehlt; mit `uv sync --group test` installierbar')
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(__file__).resolve().parents[1]
             build = Path(tmp) / 'build-source'

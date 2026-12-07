@@ -22,7 +22,7 @@ inference = [
 ]
 
 [dependency-groups]
-test = ["scipy==1.17.1"]
+test = ["scipy==1.17.1", "setuptools==80.9.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
