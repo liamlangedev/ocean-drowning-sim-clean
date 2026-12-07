@@ -5,11 +5,14 @@ Synthetische Strandszenen, Personendetektion, kamerübergreifende Zuordnung und 
 ![Vier Szenen mit Referenz- und Detektionsboxen](docs/img/hero.jpg)
 
 <p>
+<a href="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml"><img alt="CI" src="https://github.com/liamlangedev/ocean-drowning-sim-clean/actions/workflows/pipeline.yml/badge.svg"></a>
 <img alt="Tests" src="https://img.shields.io/badge/tests-177%20passed-0e5a54">
 <img alt="Python" src="https://img.shields.io/badge/python-3.12-0e5a54">
 <img alt="Status" src="https://img.shields.io/badge/status-Forschungsdemo-c2410c">
 <img alt="Nutzung" src="https://img.shields.io/badge/nutzung-nicht%20kommerziell-5d6d66">
 </p>
+
+**Direkt ansehen:** [Review-Galerie mit allen 31 Szenen](https://liamlangedev.github.io/ocean-drowning-sim-clean/review-gallery/) · [Pipeline erklärt](https://liamlangedev.github.io/ocean-drowning-sim-clean/pipeline.html)
 
 > **Kein Rettungs- oder Alarmsystem.** Alles hier ist synthetisch: gerenderte Szenen, ein gepinnter Open-Source-Detektor, gemessene Fehler. Es gibt keine Aussage über reale Strände.
 
@@ -83,7 +86,7 @@ PYTHONPATH=src python scripts/review_score.py "$EPISODE" "$RESULT" --output "$SC
 PYTHONPATH=src python scripts/build_review_gallery.py
 ```
 
-Die Galerie liegt danach unter `outputs/quality-v4/m2-autonomous/review-gallery/index.html`: jede Szene mit Kennzahlen und markiertem Ausschnitt, dazu die beiden Messreihen.
+Die Galerie liegt danach unter `outputs/quality-v4/m2-autonomous/review-gallery/index.html`: jede Szene mit Kennzahlen und markiertem Ausschnitt, dazu die beiden Messreihen. Ein kompakter Mitschnitt liegt im Repository unter [docs/review-gallery/](docs/review-gallery/index.html) und ist als [GitHub-Page](https://liamlangedev.github.io/ocean-drowning-sim-clean/review-gallery/) veröffentlicht.
 
 YOLOX-S-Gewichte: [opencv/object_detection_yolox](https://huggingface.co/opencv/object_detection_yolox/blob/78c368f74ce73ee28fc7a1be418a598c71b58b52/object_detection_yolox_2022nov.onnx) (Apache-2.0), SHA-256 `c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063`. Der Adapter prüft den Hash.
 
