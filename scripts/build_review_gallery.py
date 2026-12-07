@@ -97,7 +97,7 @@ def crop_window(image: Image.Image, boxes: list[list[float]]) -> tuple[int, int,
             min(image.width, int(right + pad)), min(image.height, int(bottom + pad)))
 
 
-def annotate(card: Card, index: int, camera: str, destination: Path) -> Path | None:
+def annotate(card: Card, index: int, camera: str, destination: Path, width: int = 760) -> Path | None:
     source = card.episode / 'frames' / camera / f'{index:06d}.png'
     if not source.is_file():
         return None
@@ -114,7 +114,7 @@ def annotate(card: Card, index: int, camera: str, destination: Path) -> Path | N
     anchor = reference or ([max(detections, key=lambda box: box[4])[:4]] if detections else [])
     left, top, right, bottom = crop_window(image, anchor)
     image = image.crop((left, top, right, bottom))
-    scale = max(2, min(8, round(760 / max(1, image.width))))
+    scale = max(2, min(8, round(width / max(1, image.width))))
     image = image.resize((image.width * scale, image.height * scale), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(image)
     for box in reference:
@@ -128,7 +128,10 @@ def annotate(card: Card, index: int, camera: str, destination: Path) -> Path | N
         draw.text((max(0, (x1 - left) * scale + 3), max(0, (y1 - top) * scale - 11)),
                   f'{confidence:.2f}', fill=DETECTION_COLOUR)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    image.save(destination, optimize=True)
+    if destination.suffix == '.jpg':
+        image.save(destination, quality=72, optimize=True)
+    else:
+        image.save(destination, optimize=True)
     return destination
 
 
@@ -182,15 +185,15 @@ def series_table(cards: list[Card]) -> str:
         '<tbody>' + ''.join(rows) + '</tbody></table>')
 
 
-def cards_html(cards: list[Card], output: Path) -> str:
+def cards_html(cards: list[Card], output: Path, width: int = 760, suffix: str = '.png', limit: int = MAX_CARDS) -> str:
     blocks = []
-    for card in sorted(primary(cards), key=lambda c: -c.report['detection']['0.3']['at_010']['recall'])[:MAX_CARDS]:
+    for card in sorted(primary(cards), key=lambda c: -c.report['detection']['0.3']['at_010']['recall'])[:limit]:
         chosen = pick_frame(card)
         picture = ''
         if chosen is not None:
             index, camera = chosen
-            name = f'frames/{card.series}-{card.scene}-{camera}-{index:06d}.png'
-            if annotate(card, index, camera, output / name):
+            name = f'frames/{card.series}-{card.scene}-{camera}-{index:06d}{suffix}'
+            if annotate(card, index, camera, output / name, width):
                 picture = (f'<figure><img src="{name}" alt="Frame {index} aus {html.escape(card.scene)}, '
                            f'Kamera {camera}, Referenzboxen grün, Detektionen orange">'
                            f'<figcaption>Kamera {camera}, Frame {index} · grün = Referenz, orange = Detektion mit Score'
@@ -256,7 +259,8 @@ def summary(cards: list[Card]) -> dict:
             'with_signal': sum(1 for c in cards if c.report['detection']['0.3']['at_010']['recall'] >= 0.3)}
 
 
-def build(root: Path, output: Path) -> Path:
+def build(root: Path, output: Path, compact: bool = False) -> Path:
+    width, suffix, limit = (460, '.jpg', 10) if compact else (760, '.png', MAX_CARDS)
     cards = collect(root)
     if not cards:
         raise ValueError(f'keine score.json unter {root}')
@@ -275,7 +279,7 @@ def build(root: Path, output: Path) -> Path:
             continue
         chart = envelope_chart(group) if key == 'envelope-c1' else ''
         sections.append(f'<section><h2>{html.escape(title)}</h2><p class="lead">{html.escape(lead)}</p>'
-                        f'{chart}{series_table(group)}{cards_html(group, output)}</section>')
+                        f'{chart}{series_table(group)}{cards_html(group, output, width, suffix, limit)}</section>')
     page = f"""<!doctype html>
 <html lang="de">
 <head>
@@ -326,8 +330,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('outputs/quality-v4/m2-autonomous'))
     parser.add_argument('--output', type=Path, default=Path('outputs/quality-v4/m2-autonomous/review-gallery'))
+    parser.add_argument('--compact', action='store_true',
+                        help='kleine JPEGs und weniger Karten, für einen versionierten Mitschnitt')
     args = parser.parse_args()
-    index = build(args.root, args.output)
+    index = build(args.root, args.output, args.compact)
     print(index)
 
 

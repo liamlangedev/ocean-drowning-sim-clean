@@ -1,0 +1,214 @@
+/* Review-Galerie: Seitenlayout. Nutzt ausschließlich Tokens aus tokens.css. */
+
+main {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: var(--space-10) var(--space-5) var(--space-16);
+  display: grid;
+  gap: var(--space-12);
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-3);
+  font-size: 0.875rem;
+  max-width: 70ch;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  line-height: 1.15;
+  margin: 0 0 var(--space-3);
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin: 0 0 var(--space-2);
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.lead {
+  margin: 0 0 var(--space-5);
+  color: var(--c-text-2);
+  max-width: 70ch;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.alert {
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- Tabellen ---------- */
+
+.data {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: var(--space-6);
+  font-size: 0.9375rem;
+}
+
+.data th,
+.data td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.data thead th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  border-bottom: 2px solid var(--c-border-strong);
+  white-space: nowrap;
+}
+
+.data tbody tr:hover {
+  background: var(--c-surface-2);
+}
+
+.data .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data .scene {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.unit {
+  font-weight: 400;
+  color: var(--c-text-3);
+  font-size: 0.75rem;
+}
+
+/* ---------- Karten ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-5);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.card figure {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.card img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--c-surface-3);
+}
+
+figcaption {
+  font-size: 0.8125rem;
+  color: var(--c-text-3);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: 0.875rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.facts dt {
+  font-size: 0.75rem;
+  color: var(--c-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- Diagramm ---------- */
+
+.chart {
+  margin: 0 0 var(--space-6);
+}
+
+.chart svg {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+}
+
+.chart .axis {
+  stroke: var(--c-border-strong);
+  stroke-width: 1;
+}
+
+.chart .series {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2;
+}
+
+.chart circle {
+  fill: var(--c-accent);
+}
+
+.chart text {
+  font-size: 11px;
+  fill: var(--c-text-3);
+}
+
+/* ---------- Grenzen ---------- */
+
+.limits {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--c-text-2);
+  max-width: 70ch;
+  display: grid;
+  gap: var(--space-2);
+}

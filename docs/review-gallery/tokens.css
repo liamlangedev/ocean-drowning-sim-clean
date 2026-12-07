@@ -1,0 +1,163 @@
+/* Seewacht design tokens.
+ *
+ * Single source of truth for colour, type, space, radius, elevation and motion.
+ * Every surface (station demo, watch console, replay dashboard, pipeline page) links this file
+ * first and only uses the custom properties below - no ad-hoc colours, no ad-hoc sizes.
+ *
+ * Rules the tokens encode:
+ *  - text colours pass WCAG 2.2 AA (>= 4.5:1) on the surfaces they are used on
+ *  - spacing is a 4 px grid, radii and shadows come from a fixed set
+ *  - type is a fixed scale, body copy never exceeds 70 ch
+ *  - motion is opt-out via prefers-reduced-motion
+ */
+
+@font-face {
+  font-family: Inter;
+  src: url('fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --c-bg: #f6f6f2;
+  --c-surface: #ffffff;
+  --c-surface-2: #f0f1ec;
+  --c-surface-3: #e4e7e0;
+  --c-border: #d6dbd3;
+  --c-border-strong: #b3bdb3;
+
+  /* Ink */
+  --c-text: #14211f;
+  --c-text-2: #43544d;
+  --c-text-3: #5d6d66;
+
+  /* Brand + accent */
+  --c-brand: #0e5a54;
+  --c-brand-strong: #0a4640;
+  --c-brand-soft: #e2efec;
+  --c-brand-soft-border: #b8d5cf;
+  --c-on-brand: #ffffff;
+  --c-on-brand-soft: rgb(255 255 255 / 0.2);
+  --c-accent: #c2410c;
+  --c-accent-soft: #fdeee4;
+  --c-mark: #f29860;
+  --c-mark-ink: #173c3e;
+
+  /* Status */
+  --c-ok: #166534;
+  --c-ok-soft: #e3f3e8;
+  --c-ok-border: #b9dcc5;
+  --c-warn: #854d0e;
+  --c-warn-soft: #fdf1d6;
+  --c-warn-border: #e8cf95;
+  --c-danger: #991b1b;
+  --c-danger-soft: #fde8e6;
+  --c-danger-border: #eeb9b3;
+
+  /* Media stage: always dark, independent of the page theme */
+  --c-stage: #0f1f22;
+  --c-stage-2: #16303a;
+  --c-stage-text: #eef6f4;
+  --c-stage-muted: #b4cac4;
+  --c-stage-border: #2c4a50;
+  --c-stage-border-strong: #3b6670;
+  --c-stage-control: #1d3d45;
+  --c-stage-control-hover: #24505a;
+  --c-stage-overlay: rgb(15 31 34 / 0.78);
+  --c-stage-accent: #7fe3d4;
+  --c-stage-focus: #ffb37a;
+
+  /* Overlay colours drawn on top of video (theme independent) */
+  --ov-truth: #ffd84d;
+  --ov-truth-ink: #2a2200;
+  --ov-detect: #4fe3d0;
+  --ov-detect-ink: #052a26;
+  --ov-lost: #ff9f5a;
+  --ov-lost-ink: #3a1a00;
+  --ov-zone: #ffffff;
+
+  /* Legend swatches: the overlay colours, readable on a light surface */
+  --c-legend-truth: #a37a00;
+  --c-legend-detect: #0b7f73;
+  --c-legend-lost: #b45309;
+
+  /* Charts */
+  --c-chart-visible: #1f8a4c;
+  --c-chart-depth: #1d4ed8;
+  --c-chart-axis: #b3bdb3;
+  --c-chart-cursor: #14211f;
+
+  /* Type */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: clamp(2.125rem, 1.5rem + 2.2vw, 3rem);
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-base: 1.6;
+
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Space (4 px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgb(20 33 31 / 0.06), 0 1px 1px rgb(20 33 31 / 0.04);
+  --shadow-md: 0 6px 16px rgb(20 33 31 / 0.08), 0 1px 2px rgb(20 33 31 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(20 33 31 / 0.14), 0 2px 6px rgb(20 33 31 / 0.06);
+
+  /* Layout */
+  --container: 76rem;
+  --gutter: clamp(1rem, 3vw, 2rem);
+  --measure: 70ch;
+  --tap-min: 2.75rem;
+
+  /* Focus + motion */
+  --c-focus: #c2410c;
+  --focus-ring: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-focus);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration: 1ms;
+  }
+}
