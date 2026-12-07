@@ -105,6 +105,10 @@ Auf Nutzerwunsch werden während der Kaggle-Warteschlange kleine lokale Zuverlä
 - JSON-Speicherung: Jeder Schreibvorgang erhält eine eigene temporäre Datei im Zielverzeichnis und ersetzt das Ziel atomar. Gleichzeitige Schreiber erzeugen kein gemeinsames `.pending`-Rennen; bei fehlgeschlagenem Ersetzen bleibt die alte Datei erhalten und die temporäre Datei wird entfernt. Bei gleichzeitigem Ersetzen gewinnt weiterhin der letzte Schreiber; keine Transaktion zum Zusammenführen von Änderungen und keine Zusage zur Dauerhaftigkeit bei Stromausfall.
 - Nachweis: Beide Fehler vor dem Fix reproduziert; sechs Regressionstests in `tests/test_config.py`; gesamte vorhandene Suite mit 55 Tests bestanden, zusätzlicher Test mit 100 Speichervorgängen auf vier Threads ohne Restdateien. Kein Modelltraining, keine neuen Gewichte und keine Änderung der Datensplits oder UI.
 
+## Kaggle für die M1-Qualitätsprobe (2026-12-07)
+
+Der bestehende GPU-Runner bekommt eine separate, begrenzte Stage für eine synthetische V4-Vorschau. Das Git-Archiv bindet den Runner und das Rezept an eine Revision. Das gepinnte `.blend` bleibt außerhalb von Git; der Runner prüft es beim Einhängen per SHA-256. Vor einer Einreichung muss die Kaggle-Metadatenabfrage die exakte Dataset-ID und private Sichtbarkeit bestätigen. Vorbereitung und lokale Prüfungen starten keinen Kaggle-Auftrag. Auch die bestätigte Figurenoptik ist keine Freigabe für Batchrender oder Training.
+
 ## Noch offen fuer M0/M1
 
 - Welche Colab-GPU ist tatsaechlich verfuegbar und wie viel Zeit pro Session ist realistisch?

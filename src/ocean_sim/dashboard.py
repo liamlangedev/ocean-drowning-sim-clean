@@ -119,6 +119,13 @@ class Handler(BaseHTTPRequestHandler):
             elif path=='/pipeline.html':
                 data,mime=pipeline_page()
                 self.send_data(data,head,mime)
+            elif path.startswith('/runtime/'):
+                relative = path.removeprefix('/runtime/')
+                if relative not in {'assist_web/index.html', 'assist_web/app.js'}:
+                    raise ValueError('Unknown runtime asset')
+                target = Path(__file__).with_name('runtime') / relative
+                mime = 'text/html; charset=utf-8' if relative.endswith('.html') else 'text/javascript; charset=utf-8'
+                self.send_data(target.read_bytes(), head, mime)
             elif path=='/api/episodes':
                 self.send_data({'episodes':list(self.library.episodes)},head)
             elif len(parts) in (4,6) and parts[:2]==['api','episodes']:

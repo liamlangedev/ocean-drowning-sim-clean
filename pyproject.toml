@@ -28,4 +28,4 @@ test = ["scipy==1.17.1"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ocean_sim = ["web/*.html", "web/*.css", "web/*.js", "ui/*.css", "ui/*.js", "ui/fonts/*"]
+ocean_sim = ["web/*.html", "web/*.css", "web/*.js", "ui/*.css", "ui/*.js", "ui/fonts/*", "runtime/assist_web/*.html", "runtime/assist_web/*.js"]

@@ -7,7 +7,7 @@ Synthetische Szenen; keine Aussage über reale Notfälle. Diese Prüfung ist kei
 | Kriterium | Status | Datei / Frame | Prüfer | Kommentar |
 |---|---|---|---|---|
 | Menschliche Silhouette und Gelenkverformung | offen | — | — | Vollbild und Nahansicht prüfen |
-| Haut und Kleidung wirken nicht wie glänzende Ellipsoide | offen | — | — | Materialien separat vergleichen |
+| Haut und Kleidung wirken nicht wie glänzende Ellipsoide | bestanden | M1-Abnahmekandidat, Figurenoptik im Nahvergleich | Nutzer | Teilfreigabe nur für Haut und Schwimmbekleidung; Rezeptfingerprint siehe unten |
 | Wasserlinie und Verdeckung stimmen mit Haltung überein | offen | — | — | Derselbe Zeitpunkt in allen Ansichten |
 | Bewegung lesbar; kein Armflattern und keine starre T-Pose | offen | — | — | Tatsächlichen Clip ansehen |
 | Personen und Posen bleiben kameraübergreifend konsistent | offen | — | — | Zeitindizes und Kameramatrizen vergleichen |
@@ -79,4 +79,21 @@ OCEAN_BLENDER_THREADS=4 uv run --no-sync python scripts/render_quality.py \
 
 Die native Präsentations-Nahaufnahme nutzt `--closeup C-M:300,260,400,320:4` im bestehenden Blender-Renderer. Derselbe Ausschnitt ist pro Variante vierfach dichter gerendert (400 × 240), nicht aus dem kleinen Original hochskaliert. Der geprüfte Vergleich `outputs/quality-v4/m1-native-closeups/comparison.mp4` enthält 12 Frames bei 8 FPS, links Coastal und rechts UV/Hautbekleidung; identische Kameras, Bewegung und Cycles-Einstellungen. Standbilder der Frames 0, 3 und 6 liegen daneben. Die Präsentations-Nahaufnahme hat keine Runtime-Kalibrierung für ihren Ausschnitt und darf weder als Runtime- noch als Trainingspaket verwendet werden.
 
-Die neue reguläre Dreikamera-Episode ist davon getrennt. Beim ersten Versuch erreichte der CPU-Render parallel zur Nahaufnahme das 350-s-Limit und veröffentlichte kein Teilresultat. Das Opt-in-Blender-Asset-/Kleidungsprüfprogramm und die 134 Tests der isolierten Staging-Fassung bestanden. Die M1.12-Freigabe bleibt offen; die Nahaufnahme allein erfüllt nicht den vollständigen Abnahmebogen.
+Die reguläre Dreikamera-Episode ist davon getrennt. Der erste CPU-Versuch erreichte parallel zur Nahaufnahme das 350-s-Limit und veröffentlichte kein Teilresultat. Der einzelne Wiederholungslauf (`outputs/quality-v4/m1-water-review/episode`) war nach 181,877 s fertig: 12 Frames × 3 Kameras, vollständig dekodiert und validiert. Szene, Kameras, Zeitpunkte, Trajektorien, Bewegungsdateien und Renderparameter stimmen mit `coastal-4sp` überein. `m1-water-review/review/C-M-comparison.mp4` zeigt links Coastal, rechts den Kandidaten. Der Rezeptfingerprint `5ca7389f2e8c11f05f995a65126ae4245d8f472ff8291a4666e42bc343657f56` stimmt mit der Nahprobe überein. Das Opt-in-Blender-Asset-/Kleidungsprüfprogramm und die 134 Tests der isolierten Staging-Fassung bestanden.
+
+**Teilfreigabe zur Figurenoptik:** Der Nutzer hat Haut und Schwimmbekleidung des aktuellen Kandidaten bestätigt: „ja die figurenoptik ist gut“. Referenz: `outputs/quality-v4/m1-native-closeups/comparison.mp4`, rechte Seite. Die Freigabe gilt für den oben genannten Rezeptfingerprint (bindet Asset und Bewegungsdateien), Asset-SHA-256 `57689c1700edb4181972c5cdb09a6145f555bca58496da31dd392f78d5264cea`. Sie ist keine Gesamtfreigabe des Rezepts; `quality_approved` bleibt `false`.
+
+**Technischer Befund für M1.12:** Synchronität und Kamerakonsistenz verifiziert. Die maximale Projektionsabweichung im Projektionscheck beträgt 0,000112 px; die Bildboxen selbst bleiben eine Stichprobenschätzung. Die beiden aufrechten Figuren belegen im Median rund 7–9 px sichtbare Breite. Damit ist der Detailgewinn der Nahaufnahme kein Nachweis für informative Runtime-Crops. Silhouette und Gelenkverformung, Wasserkontakt und Bewegungswirkung bleiben gesondert zu prüfen. Keine Freigabe für Datenproduktion oder Training.
+
+## Optionale Kaggle-GPU-Qualitätsprobe
+
+Für eine lokale Paketprüfung ein bereits in Blender geprüftes `.blend` und dessen Einzel-Registry in einem separaten Verzeichnis bereitstellen. Der Asset-Pfad in dieser Kopie der Registry ist relativ zum Bundle (z. B. `human.blend`); ID, Herkunft, Lizenz und SHA-256 bleiben unverändert. `REV` muss den Runner und das unveränderte Rezept enthalten.
+
+```bash
+uv run --no-sync python scripts/kaggle_push.py --stage quality \
+  --ref "$REV" --user "$KAGGLE_USER" --slug "$PREVIEW_SLUG" \
+  --recipe configs/render_v4_review.json --asset-bundle "$BUNDLE" \
+  --frames 2 --samples 4 --width 640 --prepare "$NEW_DIR"
+```
+
+`--prepare` erzeugt nur lokale Kerneldateien. Für eine gesondert autorisierte Einreichung wird stattdessen `--asset-dataset <user>/<slug>` benötigt. Der Launcher liest vor der Einreichung die Sichtbarkeit, den Eigentümer und den Slug von Kaggle zurück. Öffentliche, nicht eindeutig private, falsche oder nicht prüfbare Datasets blockieren den Start. Das Dataset muss das gepinnte Bundle enthalten; der Runner prüft dessen Hash vor dem Render. Die Probe rendert höchstens eine Episode mit 12 Frames und 8 Samples und akzeptiert nur OptiX oder CUDA. Ein erfolgreicher Offline-Check ist weder ein GPU-Lauf noch ein Geschwindigkeitsnachweis.

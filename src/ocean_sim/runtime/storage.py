@@ -50,7 +50,11 @@ class RunStore:
             raise ValueError("invalid decision")
         if not isinstance(comment, str) or len(comment) > 1000:
             raise ValueError("invalid decision comment")
+        run = json.loads((self.root / "run.json").read_text(encoding="utf-8"))
+        if not isinstance(run, dict) or not isinstance(run.get("run_id"), str) or not run["run_id"]:
+            raise ValueError("missing run_id for decision")
         return self.append("decisions.jsonl", {
+            "run_id": run["run_id"],
             "event_id": event_id,
             "action": action,
             "comment": comment,
