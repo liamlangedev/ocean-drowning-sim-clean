@@ -114,10 +114,11 @@ def validate_manifest(data: Any, *, root: str | Path | None = None, decode: bool
             raise _error("timestamps_s", "must be non-negative and strictly increasing")
         previous = current
     cameras = data["cameras"]
-    if not isinstance(cameras, dict) or set(cameras) != set(CAMERAS):
-        raise _error("cameras", f"exactly {list(CAMERAS)} required")
+    if (not isinstance(cameras, dict) or not cameras
+            or not set(cameras) <= set(CAMERAS) or list(cameras) != [c for c in CAMERAS if c in cameras]):
+        raise _error("cameras", f"non-empty subset of {list(CAMERAS)} in source order required")
     root_path = Path(root).resolve() if root is not None else None
-    for camera in CAMERAS:
+    for camera in cameras:
         entry = cameras[camera]
         if not isinstance(entry, dict) or set(entry) != {"calibration", "frames", "sha256"}:
             raise _error(f"cameras.{camera}", "calibration, frames and sha256 required")
