@@ -98,6 +98,7 @@ h3 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--space-5);
+  align-items: start;
 }
 
 .card {
@@ -125,7 +126,9 @@ h3 {
 
 .card img {
   width: 100%;
-  height: auto;
+  height: 220px;
+  object-fit: cover;
+  object-position: center;
   border-radius: var(--radius-md);
   background: var(--c-surface-3);
 }
