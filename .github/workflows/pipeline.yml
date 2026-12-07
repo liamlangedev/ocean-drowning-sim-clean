@@ -37,6 +37,8 @@ jobs:
           path: outputs/ci-preview/teachable-machine/
           retention-days: 14
   blender:
+    # Rendering is an explicit manual action, not a side effect of publishing code.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     steps:
