@@ -17,8 +17,11 @@ Dies ist die operative Checkliste des Projekts. Aufgaben werden der Reihe nach a
 - `[x]` M0.5: reproduzierbare `inference`-Abhängigkeit und Runtime-Dokumentation begonnen. Nachweis: `pyproject.toml`, `uv.lock`, `docs/runtime-schema.md`.
 - `[x]` M2.1–M2.3: Runtimevertrag, Ground-Truth-Key-Sperre, Zeit-/Hash-/Kalibrierungsprüfung. Nachweis: `tests/test_runtime_contracts.py`, 6 Tests.
 - `[x]` M2.5: synchronisierte Bildquelle. Nachweis: `src/ocean_sim/runtime/source.py`, `tests/test_runtime_source.py`, 3 Tests.
-- `[x]` M4.1: labelnamensbasierter Klassifikatorvertrag und explizite TM-Scoreaggregation. Nachweis: `src/ocean_sim/runtime/classifiers.py`, `tests/test_classifier_contract.py`, 4 Tests.
-- `[-]` Nächster Integrationsblock: Runtime-Export aus wasserbandbasierten Episoden, per-Kamera-Detektion/Tracking und beobachtete Trackfenster.
+- `[x]` M2.6–M3.4: kanonischer YOLOX-Adapter, per-Kamera-Tracker, detektorgetriebene Geometrie, Cross-Camera-Association, WorldTracker und technische Ablehnungsgründe. Nachweis: `src/ocean_sim/yolox.py`, `src/ocean_sim/fusion.py`, `src/ocean_sim/runtime/engine.py`, `src/ocean_sim/runtime/world_tracking.py`; Engine-/Geometrie-/Association-/Tracking-Tests.
+- `[x]` M2.4: self-contained Runtime-Exporter ohne Truth-Dateien. Nachweis: `scripts/export_runtime.py`, `src/ocean_sim/runtime/exporter.py`, 2 Exporttests.
+- `[x]` M4.1–M4.2: labelnamensbasierter Klassifikatorvertrag, explizite TM-Scoreaggregation und beobachtete, konsekutive Trackfenster. Nachweis: `src/ocean_sim/runtime/classifiers.py`, `src/ocean_sim/runtime/windows.py`, Klassifikator-/Fenstertests.
+- `[x]` M5.1–M5.3: technische Fehler getrennt von Trackverlust, erklärbare Modellbeobachtung und atomar abgelegte Run-/Entscheidungsdaten. Nachweis: `src/ocean_sim/runtime/events.py`, `src/ocean_sim/runtime/storage.py`, Event-/Storage-Tests.
+- `[-]` Nächster Integrationsblock: echte YOLOX-Gewichte auf einem akzeptierten Runtime-Paket, Trackfenster an TM-Worker anbinden und HTTP-/Operator-Konsole.
 - `[!]` M1.2/M1.4: besseres Rigged-Human-Asset blockiert bis zu einer ausdrücklichen Berechtigung; die frühere MPFB-Ablehnung wird nicht umgangen.
 
 **Erkennungsdemo (in Arbeit, 2026-12-07):** Synthetische Positiv- und Kontrollclips, reproduzierbare YOLOX-Spuren und getrennte Video-Klassifikation auf dem UI-Rework. Keine Notfalldiagnose und keine Änderung an der bisherigen Veröffentlichung.

@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Protocol
 
 from .source import FrameBundle, FrameSource
+from ocean_sim.fusion import associate
 from ocean_sim.track import Tracker
+from .world_tracking import WorldTracker
 
 
 class Detector(Protocol):
@@ -31,6 +33,7 @@ class FrameResult:
     timestamp_s: float
     detections: dict[str, list[list[float]]]
     tracks: dict[str, list[CameraTrack]]
+    world: list[dict]
 
     def as_dict(self) -> dict:
         return {
@@ -38,19 +41,22 @@ class FrameResult:
             "timestamp_s": self.timestamp_s,
             "detections": self.detections,
             "tracks": {camera: [asdict(track) for track in tracks] for camera, tracks in self.tracks.items()},
+            "world": self.world,
         }
 
 
 class Engine:
     """Owns one independent tracker per camera and consumes only observed images."""
 
-    def __init__(self, detector: Detector, *, threshold: float = 0.10, tracker_options: dict | None = None):
+    def __init__(self, detector: Detector, *, threshold: float = 0.10, tracker_options: dict | None = None,
+                 world_tracker: WorldTracker | None = None):
         if not 0 <= threshold <= 1:
             raise ValueError("threshold must be between 0 and 1")
         self.detector = detector
         self.threshold = threshold
         self.trackers: dict[str, Tracker] = {}
         self.tracker_options = dict(tracker_options or {})
+        self.world_tracker = world_tracker or WorldTracker()
 
     def step(self, bundle: FrameBundle) -> FrameResult:
         detections, tracks = {}, {}
@@ -78,7 +84,21 @@ class Engine:
                                               state["last_seen"], state["frames_lost"]) for state in states]
         except Exception as exc:
             raise RuntimeError(f"inference failed at frame {bundle.index}, camera {camera}: {exc}") from exc
-        return FrameResult(bundle.index, bundle.timestamp_s, detections, tracks)
+        observations = []
+        for camera, camera_tracks in tracks.items():
+            for track in camera_tracks:
+                if track.frames_lost != 0:
+                    continue
+                x0, y0, x1, y1 = track.box_xyxy_px
+                observations.append({
+                    "camera": camera,
+                    "track_id": track.track_id,
+                    "center_px": [(x0 + x1) / 2, (y0 + y1) / 2],
+                    "box_xyxy_px": track.box_xyxy_px,
+                })
+        groups = associate(observations, bundle.calibration)
+        world = self.world_tracker.update(bundle.index, groups)
+        return FrameResult(bundle.index, bundle.timestamp_s, detections, tracks, world)
 
     def run(self, source: FrameSource) -> list[FrameResult]:
         return [self.step(bundle) for bundle in source]
